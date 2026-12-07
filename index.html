@@ -263,7 +263,32 @@ async function inc(path, n) {
   const r = await fs(DB + ':commit', { method: 'POST', headers: JH, body: JSON.stringify({ writes: [{ transform: { document: DOC + '/' + PFX + path, fieldTransforms: [{ fieldPath: 'ultimo', increment: { integerValue: String(n) } }] } }] }) });
   return Number(r.writeResults[0].transformResults[0].integerValue);
 }
-async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''); }
+function sha256js_(s) {
+  const m = new TextEncoder().encode(s), K = [], H = [];
+  const isP = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+  const fr = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+  for (let n = 2, c = 0; c < 64; n++) if (isP(n)) { if (c < 8) H[c] = fr(Math.pow(n, 1 / 2)); K[c] = fr(Math.pow(n, 1 / 3)); c++; }
+  const l = m.length, nb = (((l + 8) >> 6) + 1) << 4, w = new Array(nb * 4 > 0 ? nb : 16).fill(0);
+  const bytes = new Uint8Array(nb * 4); bytes.set(m); bytes[l] = 0x80;
+  const dv = new DataView(bytes.buffer); dv.setUint32(bytes.length - 4, l * 8 >>> 0); dv.setUint32(bytes.length - 8, Math.floor(l * 8 / 4294967296));
+  const rr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < bytes.length; o += 64) {
+    const W = []; for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) { const a = W[i - 15], b = W[i - 2]; W[i] = (W[i - 16] + (rr(a, 7) ^ rr(a, 18) ^ (a >>> 3)) + W[i - 7] + (rr(b, 17) ^ rr(b, 19) ^ (b >>> 10))) | 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+async function sha(s) {
+  if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''); }
+  return sha256js_(s);
+}
 
 const ahora_ = () => {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
