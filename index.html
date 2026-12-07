@@ -437,9 +437,9 @@ async function secuencia_(b, actor) {
   const color = b.color, siguiente = parseInt(b.siguiente, 10);
   if (['amarilla', 'roja'].indexOf(color) < 0 || !(siguiente >= 1)) throw err_('Datos inválidos');
   const max = (await leerTarjetas_()).filter((t) => t.color === color).reduce((a, t) => Math.max(a, t.folio), 0);
-  if (siguiente <= max) throw err_('Ya existen folios hasta el ' + max + '. El siguiente debe ser mayor.');
+  if (!b.forzar && siguiente <= max) throw err_('Ya existen folios hasta el ' + max + '. El siguiente debe ser mayor.');
   await setDoc('contadores/' + color, { ultimo: siguiente - 1 });
-  await bitacora_(null, 'secuencia', color + ' siguiente=' + siguiente, actor);
+  await bitacora_(null, 'secuencia', color + ' siguiente=' + siguiente + (b.forzar ? ' (reinicio)' : ''), actor);
   return { ok: true };
 }
 
@@ -790,14 +790,15 @@ async function vistaControl() {
     <div class="sec2"><h4>Folios (siguiente número)</h4>
       <div class="row"><div><label>🟡 Amarilla</label><input type="number" min="1" id="sq-amarilla" value="${CAT.siguientes.amarilla}"></div>
       <div><label>🔴 Roja</label><input type="number" min="1" id="sq-roja" value="${CAT.siguientes.roja}"></div></div>
-      <button class="btn sec" id="sq-guardar">Actualizar folios</button>
-      <div class="hint">Úsalo al arrancar para continuar con el consecutivo de las tarjetas impresas. Solo permite números mayores a los ya generados.</div></div>
+      <button class="btn sec" id="sq-guardar">Actualizar folios</button> <button class="btn warn" id="sq-reiniciar">Reiniciar folios</button>
+      <div class="hint">Úsalo al arrancar para continuar con el consecutivo de las tarjetas impresas. «Actualizar» solo permite números mayores a los ya generados. «Reiniciar» permite cualquier número (por ejemplo 1) aunque ya existan tarjetas: las anteriores conservan su folio y pueden repetirse números. Úsalo solo para empezar de cero o en año nuevo.</div></div>
     <div class="sec2"><h4>Subestaciones (${subs.length})</h4>
       <label>Agregar (una por línea)</label><textarea id="nuevas" placeholder="Una subestación por línea"></textarea>
       <button class="btn sec" id="agregar">Agregar</button>
       <div style="margin-top:10px">${subs.map((s) => `<div class="sub"><span>${esc(s.nombre)}</span><button data-id="${s.id}">Quitar</button></div>`).join('') || '<div class="hint">Aún no hay subestaciones. También se pueden escribir libremente al crear una tarjeta.</div>'}</div></div>
     ${acercaHTML()}<button class="btn warn" id="salir">Cerrar sesión de control</button>`;
   $('#sq-guardar').onclick = async () => { try { for (const c of ['amarilla', 'roja']) { const n = +$('#sq-' + c).value; if (n !== CAT.siguientes[c]) await api('/control/secuencia', { method: 'PUT', body: { color: c, siguiente: n } }); } await cargarCat(); toast('Folios actualizados'); vistaControl(); } catch (e) { toast(e.message); } };
+  $('#sq-reiniciar').onclick = async () => { if (!confirm('¿Reiniciar los folios con los números escritos? Las tarjetas ya creadas conservan su folio y podrían repetirse números.')) return; try { for (const c of ['amarilla', 'roja']) { const n = +$('#sq-' + c).value; if (n !== CAT.siguientes[c]) await api('/control/secuencia', { method: 'PUT', body: { color: c, siguiente: n, forzar: true } }); } await cargarCat(); toast('Folios reiniciados'); vistaControl(); } catch (e) { toast(e.message); } };
   $('#agregar').onclick = async () => { const nombres = $('#nuevas').value.split('\n').map((s) => s.trim()).filter(Boolean); if (!nombres.length) return; await api('/control/subestaciones', { method: 'POST', body: { nombres } }); await cargarCat(); vistaControl(); };
   app.onclick = async (e) => { const b = e.target.closest('.sub button'); if (!b) return; if (!confirm('¿Quitar de la lista?')) return; await api('/control/subestaciones/' + b.dataset.id, { method: 'DELETE' }); await cargarCat(); vistaControl(); };
   $('#salir').onclick = () => { TOKEN = ''; localStorage.removeItem('ctl'); vistaControl(); };
