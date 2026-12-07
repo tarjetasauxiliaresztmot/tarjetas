@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<!-- Tarjetas Auxiliares - Zona de Transmisión Monterrey Oriente. © 2026 Alejandro Israel Navarro Montes. Todos los derechos reservados. Prohibida su copia, modificación o distribución sin autorización del autor. Versión 2.2.2 · ID TA-ZTMO-2.2.2-20261206-ANM -->
+<html lang="es"><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Tarjetas Auxiliares</title><meta charset="utf-8"><meta name="author" content="Alejandro Israel Navarro Montes"><meta name="copyright" content="© 2026 Alejandro Israel Navarro Montes. Todos los derechos reservados."><base target="_top"><title>Tarjetas Auxiliares</title>
+<style>
+:root{--bg:#f2f3f5;--ink:#1a1a14;--mut:#667085;--card:#fff;--line:#d9dce1;--nav:#1f2a37;--am:#f7d82f;--ro:#ee3b35;--ok:#1f8a4c;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{background:var(--nav);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;position:sticky;top:0;z-index:5}
+.top-title{font-weight:700;font-size:18px}.top-zona{font-size:12px;opacity:.75}
+main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--nav);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs a{flex:1;text-align:center;color:#b8c0cc;text-decoration:none;padding:15px 0;font-weight:600}
+.tabs a.on{color:#fff;box-shadow:inset 0 3px 0 #fff}
+h2{font-size:17px;margin:18px 0 8px}
+.big{display:flex;gap:10px}
+.big a{flex:1;border-radius:var(--r);padding:22px 10px;text-align:center;text-decoration:none;color:var(--ink);font-weight:800;font-size:17px;border:2px solid var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.big a small{display:block;font-weight:600;font-size:12px;margin-top:2px}
+.big .am{background:var(--am)}.big .ro{background:var(--ro);color:#fff;border-color:#8a1814}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;white-space:nowrap;font-size:14px;font-weight:600;color:var(--ink)}
+.chip.on{background:var(--nav);color:#fff;border-color:var(--nav)}
+.item{display:block;background:var(--card);border-radius:var(--r);padding:12px 14px;margin:0 0 10px;text-decoration:none;color:inherit;border-left:8px solid var(--am);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.item.roja{border-left-color:var(--ro)}.item.cancelada{opacity:.55}
+.item .l1{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.folio{font-weight:800;font-size:18px}
+.badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#e8f5ee;color:var(--ok)}
+.badge.cerrada{background:#e9ecf1;color:#475467}.badge.cancelada{background:#fde8e7;color:#b42318}
+.item .l2{margin-top:4px;font-weight:600}.item .l3{color:var(--mut);font-size:14px;margin-top:2px}
+.dia{font-size:13px;font-weight:700;color:var(--mut);margin:16px 2px 6px;text-transform:uppercase;letter-spacing:.03em}
+.vacio{color:var(--mut);text-align:center;padding:26px 8px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px;color:#344054}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:13px 12px;border:1px solid #b9bfc9;border-radius:10px;background:#fff;color:var(--ink);min-height:50px}
+textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+fieldset{border:1px solid var(--line);border-radius:var(--r);margin:16px 0 0;padding:0 12px 12px;background:#fff}
+legend{font-weight:800;padding:0 6px;font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font:inherit;font-weight:800;font-size:17px;background:var(--nav);color:#fff;margin-top:16px;text-align:center;text-decoration:none;cursor:pointer}
+.btn.sec{background:#fff;color:var(--ink);border:2px solid var(--nav)}
+.btn.warn{background:#b42318}.btn.ok{background:var(--ok)}.btn:disabled{opacity:.5}
+.panel{border-radius:var(--r);padding:14px;border:2px solid var(--ink);background:var(--am)}
+.panel.roja{background:var(--ro);color:#fff;border-color:#8a1814}
+.panel h3{margin:0;font-size:22px}.panel .tipo{font-weight:700;font-size:13px;opacity:.85}
+.kv{margin-top:10px}.kv b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}.kv span{font-size:17px;font-weight:600}
+.sec2{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:12px}
+.sec2 h4{margin:0 0 6px;font-size:14px}.sec2 .kv b{color:var(--mut);opacity:1}
+details.filtros{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:4px 14px 14px;margin-bottom:12px}
+details.filtros summary{padding:12px 0;font-weight:800;cursor:pointer}
+.err{background:#fde8e7;color:#b42318;border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:#111;color:#fff;padding:12px 18px;border-radius:12px;z-index:20;font-weight:600;max-width:90%}
+.hint{font-size:13px;color:var(--mut);margin-top:6px}
+table.bit{width:100%;border-collapse:collapse;font-size:13px}.bit td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
+.sub{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.sub button{border:0;background:#fde8e7;color:#b42318;border-radius:8px;padding:8px 12px;font-weight:700}
+
+</style></head><body>
+<header class="top"><div class="top-title">Tarjetas Auxiliares</div><div class="top-zona" id="zona"></div></header>
+<main id="app"></main>
+<nav class="tabs"><a href="#/" data-tab="inicio">Inicio</a><a href="#/tarjetas" data-tab="tarjetas">Tarjetas</a><a href="#/control" data-tab="control">Control</a></nav>
+<div id="toast" class="toast" hidden></div>
+<script>
+const VERSION = '3.0.0';
+const ID_BUILD = 'TA-ZTMO-3.0.0-20261207-ANM';
+const AUTOR = 'Alejandro Israel Navarro Montes';
+const ZONA = 'Zona de Transmisión Monterrey Oriente';
+const TZ = 'America/Monterrey';
+const DEPARTAMENTOS = [
+  { id: 1, nombre: 'Subestaciones' },
+  { id: 2, nombre: 'Líneas' },
+  { id: 3, nombre: 'Protecciones y Medición' },
+  { id: 4, nombre: 'Control' },
+  { id: 5, nombre: 'Comunicaciones' },
+];
+// Mismas 19 subestaciones de la app de formatos de la tablet (reporte SAP zpm055): [clave, nombre]
+const SUBESTACIONES_ZONA = [['CCD', 'Cuadro Maniobras Cuchillo'], ['CCL', 'Cuchillo'], ['CDU', 'Central Dulces Nombres'], ['EHN', 'Entronque Hylsa Norte'],
+  ['GLO', 'Las Glorias'], ['GUE', 'Güémez'], ['HUI', 'Huinalá'], ['HUO', 'Huinalá Dos'], ['LAJ', 'Laja'], ['LCM', 'La Camisa'],
+  ['LLC', 'Llera de Canales'], ['MTP', 'Monterrey Potencia'], ['PCD', 'Pemex Cadereyta'], ['PGE', 'Presa Grande'],
+  ['RGM', 'El Regiomontano'], ['SCP', 'Maniobras San Carlos Potencia'], ['TMS', 'Tres Mesas Maniobras'],
+  ['TNM', 'Ternium Maniobras'], ['UCA', 'Ucar'], ['MDU', 'Maniobras Dulces Nombres']];
+const COLS = ['id', 'color', 'folio', 'departamento_id', 'licencia_no', 'subestacion', 'equipo',
+  'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora',
+  'regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora',
+  'comentarios', 'estado', 'motivo_cancelacion', 'creada_en', 'creada_por', 'cerrada_en', 'cerrada_por'];
+const NUMCOLS = ['id', 'folio', 'departamento_id'];
+const FORMATOS = COLS.map((c) => (NUMCOLS.indexOf(c) >= 0 ? '0' : '@'));
+const reFecha = /^\d{4}-\d{2}-\d{2}$/;
+const reHora = /^([01]\d|2[0-3]):[0-5]\d$/;
+const USUARIO_CONTROL = '9MCVM';
+function validar_(b, cierre) {
+  const e = [];
+  if (!cierre) {
+    if (!txt_(b.licencia_no)) e.push('Falta el número de licencia');
+    else if (!/^[0-9-]+$/.test(txt_(b.licencia_no))) e.push('La licencia solo lleva números y guion medio (ej. 20261206-0012)');
+    if (!txt_(b.subestacion)) e.push('Falta la subestación');
+    if (!txt_(b.equipo)) e.push('Falta el equipo');
+    if (!reFecha.test(b.concede_fecha || '')) e.push('Fecha de concesión inválida');
+    if (!reHora.test(b.concede_hora || '')) e.push('Hora de concesión inválida');
+  }
+  if (cierre || b.regresa_fecha || b.regresa_hora) {
+    if (!reFecha.test(b.regresa_fecha || '')) e.push('Fecha de término inválida');
+    if (!reHora.test(b.regresa_hora || '')) e.push('Falta la hora de término de la licencia');
+  }
+  return e;
+}
+const esc_ = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fechaMx_ = (f) => { if (!f) return ''; const p = String(f).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
+const folioStr_ = (n) => ('0000' + n).slice(-Math.max(4, String(n).length));
+
+// Anchos de Helvetica (caracteres 32 a 126, por cada 1000 unidades)
+const AW_ = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015,
+  667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333,
+  556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+const AWB_ = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975,
+  722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333,
+  556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
+
+function pl1_(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/[–—]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...')
+    .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '?');
+}
+function pw_(s, size, bold) {
+  const T = bold ? AWB_ : AW_; let w = 0;
+  for (const ch of String(s)) {
+    const c = ch.normalize('NFD').charCodeAt(0);
+    w += (c >= 32 && c <= 126 ? T[c - 32] : 556);
+  }
+  return w * size / 1000;
+}
+const pe_ = (s) => pl1_(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+function pfit_(s, size, bold, max) {
+  s = pl1_(s);
+  if (pw_(s, size, bold) <= max) return s;
+  while (s.length > 1 && pw_(s + '...', size, bold) > max) s = s.slice(0, -1);
+  return s + '...';
+}
+function pwrap_(s, size, max, nl) {
+  const words = pl1_(s).split(/\s+/).filter(Boolean); const out = []; let cur = '';
+  words.forEach((wd) => {
+    const test = cur ? cur + ' ' + wd : wd;
+    if (pw_(test, size, false) <= max) cur = test; else { if (cur) out.push(cur); cur = wd; }
+  });
+  if (cur) out.push(cur);
+  const r = out.slice(0, nl);
+  if (out.length > nl) r[nl - 1] = r[nl - 1] + ' ...';
+  return r.map((l) => pfit_(l, size, false, max));
+}
+
+function pdfBytes_(t) {
+  const W = 255, H = 552, M = 14, INK = '0.102 0.102 0.078';
+  const roja = t.color === 'roja';
+  const bg = roja ? '0.933 0.231 0.208' : '0.969 0.847 0.184';
+  const o = [];
+  const n = (v) => Math.round(v * 100) / 100;
+  const Y = (y) => n(H - y);
+  const txt = (s, x, ytop, size, bold, align, width) => {
+    const str = pl1_(s); const w = pw_(str, size, bold);
+    let px = x;
+    if (align === 'center') px = x + (width - w) / 2; else if (align === 'right') px = x + width - w;
+    o.push('BT /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + INK + ' rg ' + n(px) + ' ' + n(H - ytop - size * 0.82) + ' Td (' + pe_(str) + ') Tj ET');
+  };
+  const line = (x1, y1, x2, y2, lw) => o.push(INK + ' RG ' + lw + ' w ' + n(x1) + ' ' + Y(y1) + ' m ' + n(x2) + ' ' + Y(y2) + ' l S');
+  const rect = (x, y, w, h, lw) => o.push(INK + ' RG ' + lw + ' w ' + n(x) + ' ' + Y(y + h) + ' ' + n(w) + ' ' + n(h) + ' re S');
+  const vtxt = (s, cx, cy, size) => {
+    const w = pw_(s, size, true);
+    o.push('BT /F2 ' + size + ' Tf ' + INK + ' rg 0 1 -1 0 ' + n(cx + size * 0.35) + ' ' + n(H - cy - w / 2) + ' Tm (' + pe_(s) + ') Tj ET');
+  };
+  const campo = (label, val, x, y, w, alto, size) => {
+    txt(String(label).toUpperCase(), x, y, 6.8, true);
+    txt(pfit_(val, size, false, w), x, y + 8.5, size, false);
+    line(x, y + alto, x + w, y + alto, 0.7);
+    return y + alto + 4;
+  };
+  const seccion = (tit, d, y) => {
+    const w = W - 2 * M, alto = 104;
+    rect(M, y, w, alto, 1); rect(M, y, 16, alto, 1);
+    vtxt(tit, M + 8, y + alto / 2, 8.5);
+    const cx = M + 22, cw = w - 28; let cy = y + 6;
+    cy = campo('Concedió', d.c, cx, cy, cw, 24, 10.5);
+    cy = campo('Ejecutó', d.e, cx, cy, cw, 24, 10.5);
+    const m2 = (cw - 8) / 2;
+    campo('Fecha', fechaMx_(d.f), cx, cy, m2, 24, 10.5);
+    campo('Hora', d.h, cx + m2 + 8, cy, m2, 24, 10.5);
+    return y + alto + 8;
+  };
+
+  o.push(bg + ' rg 0 0 ' + W + ' ' + H + ' re f');
+  rect(6, 6, W - 12, H - 12, 1.2);
+  const w = W - 2 * M;
+  let y = 16;
+  txt(String(t.zona).toUpperCase(), M, y, 8, true, 'center', w);
+  y += 14; txt(roja ? 'TRABAJO EN MUERTO' : 'TRABAJO EN VIVO', M, y, 15, true, 'center', w);
+  y += 20; txt(roja ? 'TARJETA ROJA · NO OPERE ESTE EQUIPO' : 'TARJETA AMARILLA', M, y, 7.5, false, 'center', w);
+  y += 16; line(M, y, W - M, y, 1.4); y += 4;
+  txt('Tarjeta Auxiliar', M, y + 4, 11, false);
+  txt('No ' + folioStr_(t.folio), M, y, 18, true, 'right', w);
+  y += 28; line(M, y, W - M, y, 1.4); y += 8;
+  y = campo('Licencia No.', t.licencia_no, M, y, w, 26, 12);
+  y = campo('Departamento', t.departamento, M, y, w, 24, 10.5);
+  y = campo('Subestación', t.subestacion, M, y, w, 26, 10.5);
+  y = campo('Equipo', t.equipo, M, y, w, 36, 10.5);
+  y += 4;
+  y = seccion('SE CONCEDE', { c: t.concede_concedio, e: t.concede_ejecuto, f: t.concede_fecha, h: t.concede_hora }, y);
+  y = seccion('SE REGRESA', { c: t.regresa_concedio, e: t.regresa_ejecuto, f: t.regresa_fecha, h: t.regresa_hora }, y);
+  txt('COMENTARIOS', M, y, 8, true);
+  const cy0 = y + 11;
+  const com = pwrap_(t.comentarios, 8.5, w, 3);
+  for (let i = 0; i < 3; i++) {
+    if (com[i]) txt(com[i], M, cy0 + i * 12, 8.5, false);
+    line(M, cy0 + i * 12 + 11, W - M, cy0 + i * 12 + 11, 0.5);
+  }
+  const estado = t.estado === 'abierta' ? 'LICENCIA ABIERTA' : t.estado === 'cerrada' ? 'LICENCIA CERRADA' : 'CANCELADA';
+  txt(estado, M, H - 24, 8, true, 'center', w);
+  txt('Generada el ' + ahoraMx_(), M, H - 15, 6, false, 'center', w);
+
+  const content = o.join('\n');
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>',
+    '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+  ];
+  let pdf = '%PDF-1.4\n'; const off = [];
+  objs.forEach((b, i) => { off.push(pdf.length); pdf += (i + 1) + ' 0 obj\n' + b + '\nendobj\n'; });
+  const xref = pdf.length;
+  pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' +
+    off.map((v) => ('0000000000' + v).slice(-10) + ' 00000 n \n').join('') +
+    'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R /Info << /Title (Tarjeta Auxiliar) >> >>\nstartxref\n' + xref + '\n%%EOF';
+  const bytes = [];
+  for (let i = 0; i < pdf.length; i++) { const k = pdf.charCodeAt(i) & 255; bytes.push(k > 127 ? k - 256 : k); }
+  return bytes;
+}
+// ===== Servidor en el navegador (Firestore REST). Sustituye a Code.gs de Google Apps Script =====
+const FB_P = 'tarjetas-auxiliares-ztmo', FB_K = 'AIzaSyCLqDFBb80lSX45K_mu0vA7Um37p40Wnmk';
+const DB = 'https://firestore.googleapis.com/v1/projects/' + FB_P + '/databases/(default)/documents';
+const DOC = 'projects/' + FB_P + '/databases/(default)/documents';
+const PFX = /[?&]prueba/.test(location.search) ? 'x_' : '';
+const JH = { 'Content-Type': 'application/json' };
+async function fs(url, opt) {
+  const r = await fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'key=' + FB_K, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error((j.error && j.error.message) || ('Error ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+const toF = (v) => (typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v === null || v === undefined ? '' : v) });
+const fromF = (d) => { const o = {}; const f = d.fields || {}; for (const k in f) { o[k] = f[k].integerValue !== undefined ? Number(f[k].integerValue) : (f[k].stringValue !== undefined ? f[k].stringValue : ''); } return o; };
+const toFields = (o) => { const f = {}; for (const k in o) f[k] = toF(o[k]); return f; };
+async function getDoc(path) { try { return fromF(await fs(DB + '/' + PFX + path)); } catch (e) { if (e.status === 404) return null; throw e; } }
+async function listDocs(col) {
+  const out = []; let tok = '';
+  do {
+    const j = await fs(DB + '/' + PFX + col + '?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
+    (j.documents || []).forEach((d) => out.push(Object.assign(fromF(d), { _id: d.name.split('/').pop() })));
+    tok = j.nextPageToken || '';
+  } while (tok);
+  return out;
+}
+const mask = (o) => Object.keys(o).map((k) => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+const setDoc = (path, o) => fs(DB + '/' + PFX + path + '?' + mask(o), { method: 'PATCH', headers: JH, body: JSON.stringify({ fields: toFields(o) }) });
+const crearDoc = (path, o) => fs(DB + '/' + PFX + path + '?currentDocument.exists=false', { method: 'PATCH', headers: JH, body: JSON.stringify({ fields: toFields(o) }) });
+const addDoc = (col, o) => fs(DB + '/' + PFX + col, { method: 'POST', headers: JH, body: JSON.stringify({ fields: toFields(o) }) });
+async function inc(path, n) {
+  const r = await fs(DB + ':commit', { method: 'POST', headers: JH, body: JSON.stringify({ writes: [{ transform: { document: DOC + '/' + PFX + path, fieldTransforms: [{ fieldPath: 'ultimo', increment: { integerValue: String(n) } }] } }] }) });
+  return Number(r.writeResults[0].transformResults[0].integerValue);
+}
+async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''); }
+
+const ahora_ = () => {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).reduce((a, x) => { a[x.type] = x.value; return a; }, {});
+  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute + ':' + p.second;
+};
+const ahoraMx_ = () => { const a = ahora_(); return a.slice(8, 10) + '/' + a.slice(5, 7) + '/' + a.slice(0, 4) + ' ' + a.slice(11, 16); };
+const txt_ = (v, max) => String(v === null || v === undefined ? '' : v).trim().slice(0, max || 300);
+function err_(msg, code) { const e = new Error(msg); e.code = code || 400; return e; }
+
+let _cache = null, _ct = 0;
+async function leerTarjetas_() {
+  if (_cache && Date.now() - _ct < 8000) return _cache.map((t) => Object.assign({}, t));
+  const l = await listDocs('tarjetas');
+  l.forEach((t) => { t.id = Number(t._id); t.folio = Number(t.folio); t.departamento_id = Number(t.departamento_id); });
+  _cache = l; _ct = Date.now();
+  return l.map((t) => Object.assign({}, t));
+}
+const invalida_ = () => { _cache = null; };
+function decorar_(t) {
+  const d = DEPARTAMENTOS.filter((x) => x.id === t.departamento_id)[0];
+  const o = Object.assign({}, t, { zona: ZONA, departamento: d ? d.nombre : '' });
+  delete o._id;
+  return o;
+}
+async function buscar_(id) {
+  const t = await getDoc('tarjetas/' + Number(id));
+  if (!t) throw err_('No encontrada', 404);
+  t.id = Number(id); t.folio = Number(t.folio); t.departamento_id = Number(t.departamento_id);
+  return t;
+}
+async function guardar_(t) { const o = {}; COLS.forEach((c) => { if (c !== 'id') o[c] = t[c] === undefined || t[c] === null ? '' : t[c]; }); await setDoc('tarjetas/' + t.id, o); invalida_(); }
+async function bitacora_(tarjeta, accion, detalle, actor) {
+  await addDoc('bitacora', { fecha: ahora_(), tarjeta_id: tarjeta ? tarjeta.id : 0, folio: tarjeta ? tarjeta.folio : 0, accion: accion, detalle: detalle || '', actor: actor || '' });
+}
+const quien_ = (b) => {
+  const q = txt_(b.quien, 20).toUpperCase();
+  const n = txt_(b.solicitante, 80);
+  if (!q) throw err_('Falta tu RPE (quien registra)');
+  if (!n) throw err_('Falta el nombre de la persona');
+  return 'RPE ' + q + ' · ' + n;
+};
+
+// ---------- sesión de control (contraseña guardada como huella SHA-256) ----------
+async function login_(b) {
+  const nf = Number(localStorage.getItem('fallos') || 0), hasta = Number(localStorage.getItem('bloqueo') || 0);
+  if (hasta > Date.now()) throw err_('Demasiados intentos. Espera 5 minutos.', 429);
+  const user = txt_(b.usuario, 30).toUpperCase(), pass = String(b.password || '');
+  if (user !== USUARIO_CONTROL) throw err_('RPE o contraseña incorrectos', 401);
+  const cfg = await getDoc('config/control');
+  const h = await sha('ta|' + user + '|' + pass);
+  if (!cfg || !cfg.hash) {
+    if (pass.length < 6) throw err_('Primera vez: escribe una contraseña nueva de al menos 6 caracteres. Quedará guardada como contraseña de control.', 400);
+    await setDoc('config/control', { hash: h });
+    await bitacora_(null, 'control_creado', '', user);
+  } else if (cfg.hash !== h) {
+    if (nf + 1 >= 8) { localStorage.setItem('bloqueo', String(Date.now() + 300000)); localStorage.removeItem('fallos'); } else localStorage.setItem('fallos', String(nf + 1));
+    throw err_('RPE o contraseña incorrectos', 401);
+  }
+  localStorage.removeItem('fallos');
+  const exp = Date.now() + 6 * 3600 * 1000;
+  const token = exp + '.' + await sha((cfg && cfg.hash ? cfg.hash : h) + exp);
+  await bitacora_(null, 'login_control', '', user);
+  return { token: token };
+}
+async function usuarioControl_(token) {
+  if (!token) return null;
+  const p = String(token).split('.');
+  if (p.length !== 2 || Number(p[0]) < Date.now()) return null;
+  const cfg = await getDoc('config/control');
+  if (!cfg || !cfg.hash) return null;
+  return (await sha(cfg.hash + p[0])) === p[1] ? USUARIO_CONTROL : null;
+}
+
+// ---------- ruteo ----------
+async function reqLocal(method, path, query, body, token) {
+  try { return { ok: true, data: await ruta_(method, path, query || {}, body || {}, token) }; }
+  catch (e) { return { ok: false, error: e.message, code: e.code || 500 }; }
+}
+async function ruta_(method, path, q, body, token) {
+  const ctl = async () => { const u = await usuarioControl_(token); if (!u) throw err_('Se requiere usuario de control', 401); return u; };
+  let m;
+  if (method === 'POST' && path === '/control/login') return login_(body);
+  if (method === 'GET' && path === '/control/estado') return { control: !!(await usuarioControl_(token)) };
+  if (method === 'GET' && path === '/catalogos') return catalogos_();
+  if (path === '/control/subestaciones') {
+    const u = await ctl();
+    if (method === 'GET') return (await subsListar_()).map((s) => ({ id: s.id, nombre: s.nombre }));
+    if (method === 'POST') return subsAlta_(body, u);
+  }
+  if ((m = path.match(/^\/control\/subestaciones\/([^/]+)$/)) && method === 'DELETE') {
+    const u = await ctl();
+    await setDoc('subestaciones/' + m[1], { activa: 0 });
+    await bitacora_(null, 'subestacion_baja', String(m[1]), u);
+    return { ok: true };
+  }
+  if (method === 'PUT' && path === '/control/secuencia') { const u = await ctl(); return secuencia_(body, u); }
+  if (method === 'GET' && path === '/tarjetas') return listar_(q);
+  if (method === 'POST' && path === '/tarjetas') return crear_(body);
+  if ((m = path.match(/^\/tarjetas\/(\d+)(?:\/(\w+))?$/))) {
+    const id = m[1], acc = m[2];
+    if (!acc && method === 'GET') return decorar_(await buscar_(id));
+    if (acc === 'pdf' && method === 'GET') return pdf_(decorar_(await buscar_(id)));
+    if (acc === 'cerrar' && method === 'POST') return cerrar_(id, body);
+    if (!acc && method === 'PUT') { const u = await ctl(); return editar_(id, body, u); }
+    if (acc === 'cancelar' && method === 'POST') { const u = await ctl(); return cancelar_(id, body, u); }
+    if (acc === 'reabrir' && method === 'POST') { const u = await ctl(); return reabrir_(id, u); }
+    if (acc === 'bitacora' && method === 'GET') { await ctl(); return bitacoraDe_(id); }
+  }
+  throw err_('Ruta no encontrada', 404);
+}
+
+// ---------- catálogos ----------
+async function subsListar_() {
+  if (!(await getDoc('config/semilla'))) {
+    for (const x of SUBESTACIONES_ZONA) await addDoc('subestaciones', { nombre: x[0] + ' - ' + x[1], activa: 1 });
+    await setDoc('config/semilla', { ok: 1 });
+  }
+  const vistos = {};
+  return (await listDocs('subestaciones')).map((s) => ({ id: s._id, nombre: String(s.nombre), activa: Number(s.activa) }))
+    .filter((s) => s.nombre && s.activa === 1 && !vistos[s.nombre] && (vistos[s.nombre] = 1))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+async function sigFolio_(color) { const c = await getDoc('contadores/' + color); return (c ? Number(c.ultimo) : 0) + 1; }
+async function catalogos_() {
+  const subs = (await subsListar_()).map((s) => s.nombre);
+  const usadas = (await leerTarjetas_()).map((t) => t.subestacion).filter(Boolean);
+  const filtro = subs.concat(usadas).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a.localeCompare(b, 'es'));
+  return {
+    zona: { id: 1, nombre: ZONA }, version: VERSION, build: ID_BUILD, autor: AUTOR,
+    departamentos: DEPARTAMENTOS, subestaciones: subs, subestaciones_filtro: filtro,
+    siguientes: { amarilla: await sigFolio_('amarilla'), roja: await sigFolio_('roja') },
+  };
+}
+async function subsAlta_(b, actor) {
+  const nombres = (Array.isArray(b.nombres) ? b.nombres : [b.nombre]).map((n) => txt_(n, 120)).filter(Boolean);
+  const todas = await listDocs('subestaciones');
+  for (const nom of nombres) {
+    const ex = todas.filter((s) => s.nombre === nom)[0];
+    if (ex) await setDoc('subestaciones/' + ex._id, { activa: 1 }); else await addDoc('subestaciones', { nombre: nom, activa: 1 });
+  }
+  await bitacora_(null, 'subestaciones_alta', nombres.join(', '), actor);
+  return { ok: true, agregadas: nombres.length };
+}
+async function secuencia_(b, actor) {
+  const color = b.color, siguiente = parseInt(b.siguiente, 10);
+  if (['amarilla', 'roja'].indexOf(color) < 0 || !(siguiente >= 1)) throw err_('Datos inválidos');
+  const max = (await leerTarjetas_()).filter((t) => t.color === color).reduce((a, t) => Math.max(a, t.folio), 0);
+  if (siguiente <= max) throw err_('Ya existen folios hasta el ' + max + '. El siguiente debe ser mayor.');
+  await setDoc('contadores/' + color, { ultimo: siguiente - 1 });
+  await bitacora_(null, 'secuencia', color + ' siguiente=' + siguiente, actor);
+  return { ok: true };
+}
+
+// ---------- tarjetas ----------
+async function listar_(q) {
+  let l = await leerTarjetas_();
+  if (q.depto) l = l.filter((t) => String(t.departamento_id) === String(q.depto));
+  if (q.subestacion) l = l.filter((t) => t.subestacion === q.subestacion);
+  if (q.color) l = l.filter((t) => t.color === q.color);
+  if (q.estado) l = l.filter((t) => t.estado === q.estado);
+  if (q.desde) l = l.filter((t) => t.concede_fecha >= q.desde);
+  if (q.hasta) l = l.filter((t) => t.concede_fecha <= q.hasta);
+  if (q.q) {
+    const s = String(q.q).toLowerCase(), n = parseInt(q.q, 10);
+    l = l.filter((t) => String(t.licencia_no).toLowerCase().indexOf(s) >= 0 || String(t.equipo).toLowerCase().indexOf(s) >= 0 || (n && t.folio === n));
+  }
+  l.sort((a, b) => (b.concede_fecha + b.concede_hora).localeCompare(a.concede_fecha + a.concede_hora) || b.id - a.id);
+  return l.slice(0, Math.min(parseInt(q.limit, 10) || 300, 500)).map(decorar_);
+}
+async function crear_(b) {
+  if (['amarilla', 'roja'].indexOf(b.color) < 0) throw err_('Color inválido');
+  const depto = DEPARTAMENTOS.filter((d) => String(d.id) === String(b.departamento_id))[0];
+  if (!depto) throw err_('Selecciona un departamento');
+  const errores = validar_(b, false);
+  if (errores.length) throw err_(errores.join('. '));
+  const actor = quien_(b);
+  const folio = await inc('contadores/' + b.color, 1);   // el servidor asigna el folio, sin repetirse
+  const id = await inc('contadores/ids', 1);
+  const t = {
+    id: id, color: b.color, folio: folio, departamento_id: depto.id,
+    licencia_no: txt_(b.licencia_no, 60), subestacion: txt_(b.subestacion, 120), equipo: txt_(b.equipo, 200),
+    concede_concedio: txt_(b.concede_concedio, 120), concede_ejecuto: txt_(b.concede_ejecuto, 120),
+    concede_fecha: b.concede_fecha, concede_hora: b.concede_hora,
+    regresa_concedio: '', regresa_ejecuto: '', regresa_fecha: '', regresa_hora: '',
+    comentarios: txt_(b.comentarios, 600), estado: 'abierta', motivo_cancelacion: '',
+    creada_en: ahora_(), creada_por: actor, cerrada_en: '', cerrada_por: '',
+  };
+  const o = {}; COLS.forEach((c) => { if (c !== 'id') o[c] = t[c]; });
+  await crearDoc('tarjetas/' + id, o);
+  invalida_();
+  await bitacora_(t, 'alta', b.color + ' folio ' + folio, actor);
+  return decorar_(t);
+}
+async function cerrar_(id, b) {
+  const t = await buscar_(id);
+  if (t.estado !== 'abierta') throw err_('La tarjeta está ' + t.estado, 409);
+  const errores = validar_(b, true);
+  if (errores.length) throw err_(errores.join('. '));
+  const actor = quien_(b);
+  if ((b.regresa_fecha + ' ' + b.regresa_hora) < (t.concede_fecha + ' ' + t.concede_hora)) throw err_('La hora de término es anterior a la de concesión. Revisa fecha y hora.');
+  Object.assign(t, { estado: 'cerrada', regresa_concedio: txt_(b.regresa_concedio, 120), regresa_ejecuto: txt_(b.regresa_ejecuto, 120), regresa_fecha: b.regresa_fecha, regresa_hora: b.regresa_hora, cerrada_en: ahora_(), cerrada_por: actor });
+  if (b.comentarios !== undefined) t.comentarios = txt_(b.comentarios, 600);
+  await guardar_(t);
+  await bitacora_(t, 'cierre', b.regresa_fecha + ' ' + b.regresa_hora, actor);
+  return decorar_(t);
+}
+async function editar_(id, b, actor) {
+  const t = await buscar_(id);
+  const n = Object.assign({}, t, b);
+  const errores = validar_(n, false);
+  if (errores.length) throw err_(errores.join('. '));
+  const depto = DEPARTAMENTOS.filter((d) => String(d.id) === String(n.departamento_id))[0];
+  if (!depto) throw err_('Departamento inválido');
+  const campos = ['licencia_no', 'subestacion', 'equipo', 'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora', 'regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora', 'comentarios'];
+  const cambios = [], ant = Object.assign({}, t);
+  t.departamento_id = depto.id;
+  campos.forEach((c) => { t[c] = txt_(n[c], c === 'comentarios' ? 600 : 200); });
+  ['departamento_id'].concat(campos).forEach((c) => { if (String(ant[c] === null ? '' : ant[c]) !== String(t[c])) cambios.push(c + ': "' + ant[c] + '" → "' + t[c] + '"'); });
+  await guardar_(t);
+  await bitacora_(t, 'edición', cambios.join('; '), actor);
+  return decorar_(t);
+}
+async function cancelar_(id, b, actor) {
+  const t = await buscar_(id);
+  const motivo = txt_(b.motivo, 300);
+  if (!motivo) throw err_('Indica el motivo de la cancelación');
+  t.estado = 'cancelada'; t.motivo_cancelacion = motivo;
+  await guardar_(t);
+  await bitacora_(t, 'cancelación', motivo, actor);
+  return decorar_(t);
+}
+async function reabrir_(id, actor) {
+  const t = await buscar_(id);
+  const antes = t.estado;
+  Object.assign(t, { estado: 'abierta', motivo_cancelacion: '', regresa_concedio: '', regresa_ejecuto: '', regresa_fecha: '', regresa_hora: '', cerrada_en: '', cerrada_por: '' });
+  await guardar_(t);
+  await bitacora_(t, 'reapertura', 'estado anterior: ' + antes, actor);
+  return decorar_(t);
+}
+async function bitacoraDe_(id) {
+  const r = await fs(DB + ':runQuery', { method: 'POST', headers: JH, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: PFX + 'bitacora' }], where: { fieldFilter: { field: { fieldPath: 'tarjeta_id' }, op: 'EQUAL', value: { integerValue: String(Number(id)) } } } } }) });
+  return r.filter((x) => x.document).map((x) => fromF(x.document))
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
+    .map((r) => ({ fecha: String(r.fecha), accion: r.accion, detalle: r.detalle, actor: r.actor, ip: '' }));
+}
+function pdf_(t) {
+  const nombre = 'Tarjeta-' + t.color + '-' + folioStr_(t.folio) + '.pdf';
+  const s = pdfBytes_(t).map((b) => String.fromCharCode(b & 255)).join('');
+  return { nombre: nombre, base64: btoa(s) };
+}
+
+</script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app');
+let CAT = null;
+let CUR = '#/';
+let TOKEN = '';
+try { TOKEN = localStorage.getItem('ctl') || ''; } catch (e) {}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const acercaHTML = () => `<p class="hint" style="text-align:center;margin-top:18px">Tarjetas Auxiliares v${esc(CAT.version)} · ${esc(CAT.build)}<br>© 2026 ${esc(CAT.autor)}. Todos los derechos reservados.</p>`;
+const tarjetaVisual = (t) => {
+  const roja = t.color === 'roja', bg = roja ? '#EE3B35' : '#F7D82F', ink = '#1a1a14';
+  const f = (l, v, big) => `<div style="margin-top:5px;font:700 9px Arial;text-transform:uppercase">${l}</div><div style="border-bottom:1px solid ${ink};min-height:${big ? 26 : 22}px;font:${big ? 17 : 14}px Arial;word-break:break-word">${esc(v) || '&nbsp;'}</div>`;
+  const sec = (tit, c, e, fe, hr) => `<div style="display:flex;border:1.5px solid ${ink};margin-top:10px"><div style="width:24px;border-right:1.5px solid ${ink};display:flex;align-items:center;justify-content:center"><span style="writing-mode:vertical-rl;transform:rotate(180deg);font:700 11px Arial;letter-spacing:1px">${tit}</span></div><div style="flex:1;padding:2px 9px 7px">${f('Concedió', c)}${f('Ejecutó', e)}${f('Fecha', fmtFecha(fe))}${f('Hora', hr)}</div></div>`;
+  const estado = t.estado === 'abierta' ? 'LICENCIA ABIERTA' : t.estado === 'cerrada' ? 'LICENCIA CERRADA' : 'CANCELADA';
+  return `<details open style="margin:12px 0"><summary style="font-weight:700;cursor:pointer;padding:6px 0">Vista previa de la tarjeta</summary>
+    <div style="max-width:340px;margin:8px auto;background:${bg};border:2px solid ${ink};border-radius:6px;padding:14px;color:${ink};font-family:Arial">
+      <div style="text-align:center;font:700 10px Arial">${esc(t.zona).toUpperCase()}</div>
+      <div style="text-align:center;font:700 20px Arial;margin-top:4px">${roja ? 'TRABAJO EN MUERTO' : 'TRABAJO EN VIVO'}</div>
+      <div style="text-align:center;font:10px Arial">${roja ? 'TARJETA ROJA · NO OPERE ESTE EQUIPO' : 'TARJETA AMARILLA'}</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid ${ink};border-bottom:2px solid ${ink};margin-top:10px;padding:4px 0"><span style="font:15px Arial">Tarjeta Auxiliar</span><b style="font:700 24px Arial">No ${folio(t.folio)}</b></div>
+      ${f('Licencia No.', t.licencia_no, true)}${f('Departamento', t.departamento)}${f('Subestación', t.subestacion)}${f('Equipo', t.equipo)}
+      ${sec('SE CONCEDE', t.concede_concedio, t.concede_ejecuto, t.concede_fecha, t.concede_hora)}
+      ${sec('SE REGRESA', t.regresa_concedio, t.regresa_ejecuto, t.regresa_fecha, t.regresa_hora)}
+      ${f('Comentarios', t.comentarios)}
+      <div style="text-align:center;font:700 11px Arial;margin-top:10px">${estado}</div>
+    </div></details>`;
+};
+const folio = (n) => String(n).padStart(4, '0');
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const ahora = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const fmtFecha = (f) => { if (!f) return ''; const [y, m, d] = f.split('-'); return `${d}/${m}/${y}`; };
+const diaLargo = (f) => { const [y, m, d] = f.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3000); }
+
+function api(path, opts = {}) {
+  const [p, qs] = path.split('?');
+  const query = Object.fromEntries(new URLSearchParams(qs || ''));
+  const body = opts.body || {};
+  if (body.quien) { try { localStorage.setItem('rpe', body.quien); } catch (e) {} }
+  return reqLocal(opts.method || 'GET', p, query, body, TOKEN).then((x) => {
+    if (x.ok) return x.data;
+    if (x.code === 401 && TOKEN) { TOKEN = ''; try { localStorage.removeItem('ctl'); } catch (e) {} }
+    throw new Error(x.error || 'Error desconocido');
+  }, () => { throw new Error('Sin conexión con el servidor. Revisa tu señal e intenta de nuevo.'); });
+}
+async function cargarCat() { CAT = await api('/catalogos'); $('#zona').textContent = CAT.zona.nombre + ' · v' + CAT.version; }
+
+// ---------- componentes ----------
+function itemHTML(t) {
+  return `<a class="item ${t.color} ${t.estado}" href="#/t/${t.id}">
+    <div class="l1"><span class="folio">${t.color === 'roja' ? '🔴' : '🟡'} ${folio(t.folio)}</span><span class="badge ${t.estado}">${t.estado}</span></div>
+    <div class="l2">${esc(t.subestacion)} · ${esc(t.equipo)}</div>
+    <div class="l3">${esc(t.departamento)} · Lic. ${esc(t.licencia_no)} · ${fmtFecha(t.concede_fecha)} ${esc(t.concede_hora)}</div></a>`;
+}
+function agrupaPorDia(lista) {
+  if (!lista.length) return '<div class="vacio">No hay tarjetas con estos filtros.</div>';
+  let out = ''; let dia = '';
+  for (const t of lista) {
+    if (t.concede_fecha !== dia) { dia = t.concede_fecha; out += `<div class="dia">${diaLargo(dia)}</div>`; }
+    out += itemHTML(t);
+  }
+  return out;
+}
+const optsDeptos = (sel, todos) => (todos ? '<option value="">Todos los departamentos</option>' : '<option value="">Selecciona…</option>') +
+  CAT.departamentos.map((d) => `<option value="${d.id}" ${String(sel) === String(d.id) ? 'selected' : ''}>${esc(d.nombre)}</option>`).join('');
+
+// ---------- vistas ----------
+async function vistaInicio() {
+  app.innerHTML = `
+    <div class="big">
+      <a class="am" href="#/nueva/amarilla">🟡 Amarilla<small>Trabajo en vivo · sig. ${folio(CAT.siguientes.amarilla)}</small></a>
+      <a class="ro" href="#/nueva/roja">🔴 Roja<small>Trabajo en muerto · sig. ${folio(CAT.siguientes.roja)}</small></a>
+    </div>
+    <h2>Licencias abiertas</h2>
+    <div class="chips" id="chips"></div>
+    <div id="lista"><div class="vacio">Cargando…</div></div>`;
+  const abiertas = await api('/tarjetas?estado=abierta');
+  let filtro = '';
+  const pintar = () => {
+    $('#chips').innerHTML = `<button class="chip ${!filtro ? 'on' : ''}" data-d="">Todas (${abiertas.length})</button>` +
+      CAT.departamentos.map((d) => `<button class="chip ${filtro == d.id ? 'on' : ''}" data-d="${d.id}">${esc(d.nombre)} (${abiertas.filter((t) => t.departamento_id === d.id).length})</button>`).join('');
+    const l = abiertas.filter((t) => !filtro || t.departamento_id == filtro);
+    $('#lista').innerHTML = l.length ? agrupaPorDia(l) : '<div class="vacio">No hay licencias abiertas.</div>';
+  };
+  $('#chips').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { filtro = b.dataset.d; pintar(); } };
+  pintar();
+}
+
+async function vistaTarjetas() {
+  const f = JSON.parse((function () { try { return sessionStorage.getItem('filtros'); } catch (e) { return null; } })() || '{}');
+  app.innerHTML = `
+    <details class="filtros" ${Object.values(f).some(Boolean) ? '' : 'open'}><summary>Filtros y búsqueda</summary>
+      <label>Departamento</label><select id="f-depto">${optsDeptos(f.depto, true)}</select>
+      <label>Subestación</label><select id="f-sub"><option value="">Todas</option>${CAT.subestaciones_filtro.map((s) => `<option ${f.subestacion === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+      <div class="row"><div><label>Desde</label><input type="date" id="f-desde" value="${f.desde || ''}"></div><div><label>Hasta</label><input type="date" id="f-hasta" value="${f.hasta || ''}"></div></div>
+      <div class="row"><div><label>Tipo</label><select id="f-color"><option value="">Todas</option><option value="amarilla" ${f.color === 'amarilla' ? 'selected' : ''}>Amarilla</option><option value="roja" ${f.color === 'roja' ? 'selected' : ''}>Roja</option></select></div>
+      <div><label>Estado</label><select id="f-estado"><option value="">Todos</option>${['abierta', 'cerrada', 'cancelada'].map((e) => `<option ${f.estado === e ? 'selected' : ''}>${e}</option>`).join('')}</select></div></div>
+      <label>Folio, licencia o equipo</label><input id="f-q" value="${esc(f.q || '')}" placeholder="Ej. 0012">
+      <button class="btn sec" id="f-limpiar" type="button">Limpiar filtros</button>
+    </details>
+    <div id="lista"><div class="vacio">Cargando…</div></div>`;
+  const leer = () => ({ depto: $('#f-depto').value, subestacion: $('#f-sub').value, desde: $('#f-desde').value, hasta: $('#f-hasta').value, color: $('#f-color').value, estado: $('#f-estado').value, q: $('#f-q').value.trim() });
+  let timer;
+  const buscar = async () => {
+    const fl = leer(); try { sessionStorage.setItem('filtros', JSON.stringify(fl)); } catch (e) {}
+    const qs = new URLSearchParams(Object.entries(fl).filter(([, v]) => v)).toString();
+    try { const l = await api('/tarjetas?' + qs); $('#lista').innerHTML = `<div class="hint">${l.length} tarjeta(s)</div>` + agrupaPorDia(l); }
+    catch (e) { $('#lista').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  document.querySelectorAll('.filtros select, .filtros input').forEach((el) => el.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(buscar, 250); }));
+  $('#f-limpiar').onclick = () => { sessionStorage.removeItem('filtros'); vistaTarjetas(); };
+  buscar();
+}
+
+function subSel(s) { const i = document.getElementById('subestacion'); if (s.value === '__otra') { i.value = ''; i.style.display = 'block'; i.required = true; i.focus(); } else { i.value = s.value; i.style.display = 'none'; i.required = false; } }
+function formHTML(t, modo) {
+  // modo: 'nueva' | 'editar'
+  const v = (k, d = '') => esc(t[k] ?? d);
+  const ed = modo === 'editar';
+  return `<form id="form" autocomplete="off">
+    <label>Departamento *</label><select id="departamento_id" required>${optsDeptos(t.departamento_id || localStorage.getItem('depto') || '', false)}</select>
+    <label>Licencia No. *</label><input id="licencia_no" value="${v('licencia_no')}" required inputmode="text" maxlength="30" pattern="[0-9\-]+" placeholder="20261206-0012" oninput="this.value=this.value.replace(/[^0-9-]/g,'')">
+    <label>Subestación *</label><select id="sub-sel" required onchange="subSel(this)"><option value="">Elige la subestación…</option>${CAT.subestaciones.map((s) => `<option ${t.subestacion === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}<option value="__otra" ${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'selected' : ''}>Otra (escribir)</option></select>
+    <input id="subestacion" placeholder="Escribe la subestación" value="${v('subestacion')}" style="display:${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'block' : 'none'}" ${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'required' : ''}>
+    <label>Equipo *</label><input id="equipo" value="${v('equipo')}" required>
+    <fieldset><legend>SE CONCEDE</legend>
+      <label>Concedió</label><input id="concede_concedio" value="${v('concede_concedio')}">
+      <label>Ejecutó</label><input id="concede_ejecuto" value="${v('concede_ejecuto')}">
+      <div class="row"><div><label>Fecha *</label><input type="date" id="concede_fecha" value="${t.concede_fecha || hoy()}" required></div>
+      <div><label>Hora *</label><input type="time" id="concede_hora" value="${t.concede_hora || ahora()}" required></div></div>
+    </fieldset>
+    ${ed ? `<fieldset><legend>SE REGRESA</legend>
+      <label>Concedió</label><input id="regresa_concedio" value="${v('regresa_concedio')}">
+      <label>Ejecutó</label><input id="regresa_ejecuto" value="${v('regresa_ejecuto')}">
+      <div class="row"><div><label>Fecha</label><input type="date" id="regresa_fecha" value="${t.regresa_fecha || ''}"></div>
+      <div><label>Hora</label><input type="time" id="regresa_hora" value="${t.regresa_hora || ''}"></div></div></fieldset>` : ''}
+    <label>Comentarios</label><textarea id="comentarios">${v('comentarios')}</textarea>
+    ${ed ? '' : '<label>Tu RPE (quien registra) *</label><input id="quien" value="' + esc(localStorage.getItem('rpe') || '') + '" required><label>Nombre de quien solicita la tarjeta *</label><input id="solicitante" required>'}
+    <div id="msg"></div>
+    <button class="btn ${t.color === 'roja' || t.color === 'amarilla' ? '' : ''}" id="guardar">${ed ? 'Guardar cambios' : 'Generar tarjeta ' + (t.color === 'roja' ? 'roja' : 'amarilla')}</button>
+  </form>`;
+}
+const leerForm = (ids) => Object.fromEntries(ids.map((i) => [i, $('#' + i)?.value ?? '']));
+const CAMPOS = ['departamento_id', 'licencia_no', 'subestacion', 'equipo', 'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora', 'comentarios', 'quien', 'solicitante'];
+
+function vistaNueva(color) {
+  app.innerHTML = `<div class="panel ${color}"><div class="tipo">NUEVA TARJETA AUXILIAR</div><h3>${color === 'roja' ? '🔴 Roja · trabajo en muerto' : '🟡 Amarilla · trabajo en vivo'}</h3>
+    <div class="tipo">Folio asignado al guardar: ${folio(CAT.siguientes[color])}</div></div>` + formHTML({ color }, 'nueva');
+  $('#form').onsubmit = async (e) => {
+    e.preventDefault(); const b = $('#guardar'); b.disabled = true; $('#msg').innerHTML = '';
+    try {
+      const t = await api('/tarjetas', { method: 'POST', body: { ...leerForm(CAMPOS), color } });
+      localStorage.setItem('depto', t.departamento_id);
+      await cargarCat(); toast(`Tarjeta ${folio(t.folio)} generada`); go('#/t/' + t.id);
+    } catch (er) { $('#msg').innerHTML = `<div class="err">${esc(er.message)}</div>`; b.disabled = false; }
+  };
+}
+
+async function vistaDetalle(id) {
+  const t = await api('/tarjetas/' + id);
+  const kv = (k, v) => `<div class="kv"><b>${k}</b><span>${esc(v) || '—'}</span></div>`;
+  app.innerHTML = `
+    <div class="panel ${t.color}">
+      <div class="tipo">${t.color === 'roja' ? 'TRABAJO EN MUERTO · TARJETA ROJA' : 'TRABAJO EN VIVO · TARJETA AMARILLA'}</div>
+      <h3>No ${folio(t.folio)} <span class="badge ${t.estado}" style="vertical-align:middle">${t.estado}</span></h3>
+      ${kv('Licencia No.', t.licencia_no)}${kv('Departamento', t.departamento)}${kv('Subestación', t.subestacion)}${kv('Equipo', t.equipo)}
+    </div>
+    <div class="sec2"><h4>SE CONCEDE</h4>${kv('Concedió', t.concede_concedio)}${kv('Ejecutó', t.concede_ejecuto)}${kv('Fecha y hora', fmtFecha(t.concede_fecha) + ' ' + t.concede_hora)}</div>
+    <div class="sec2"><h4>SE REGRESA</h4>${t.regresa_hora ? kv('Concedió', t.regresa_concedio) + kv('Ejecutó', t.regresa_ejecuto) + kv('Fecha y hora', fmtFecha(t.regresa_fecha) + ' ' + t.regresa_hora) : '<div class="hint">Aún sin cerrar.</div>'}</div>
+    <div class="sec2"><h4>COMENTARIOS</h4><div>${esc(t.comentarios) || '—'}</div>${t.motivo_cancelacion ? `<div class="err">Cancelada: ${esc(t.motivo_cancelacion)}</div>` : ''}</div>
+    ${tarjetaVisual(t)}<button class="btn" id="pdf">⬇ Descargar PDF</button><div id="pdfmsg"></div>
+    <button class="btn sec" id="compartir">Compartir</button>
+    <div id="acciones"></div><div id="ctl"></div>`;
+  async function obtenerPdf() {
+    const x = await api(`/tarjetas/${t.id}/pdf`);
+    const bin = atob(x.base64); const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], x.nombre, { type: 'application/pdf' });
+  }
+  $('#pdf').onclick = async () => {
+    $('#pdfmsg').innerHTML = '<div class="hint">Generando PDF…</div>';
+    try {
+      const f = await obtenerPdf(); const url = URL.createObjectURL(f);
+      $('#pdfmsg').innerHTML = `<a class="btn ok" href="${url}" download="${f.name}" target="_blank">Abrir / guardar ${f.name}</a>`;
+    } catch (e) { $('#pdfmsg').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  $('#compartir').onclick = async () => {
+    try { const f = await obtenerPdf(); if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'Tarjeta ' + folio(t.folio) }); else toast('Este navegador no permite compartir; usa Descargar PDF'); }
+    catch (e) { if (e.name !== 'AbortError') toast('No se pudo compartir'); }
+  };
+
+  if (t.estado === 'abierta') {
+    $('#acciones').innerHTML = `<h2>Cerrar licencia</h2><form id="cierre" class="sec2" autocomplete="off">
+      <label>Concedió (regresa)</label><input id="regresa_concedio">
+      <label>Ejecutó (regresa)</label><input id="regresa_ejecuto">
+      <div class="row"><div><label>Fecha de término *</label><input type="date" id="regresa_fecha" value="${hoy()}" required></div>
+      <div><label>Hora de término *</label><input type="time" id="regresa_hora" value="${ahora()}" required></div></div>
+      <label>Tu RPE (quien cierra) *</label><input id="quien" value="${esc(localStorage.getItem('rpe') || '')}" required><label>Nombre de quien cierra la licencia *</label><input id="solicitante" required><div id="msg"></div><button class="btn ok" id="cerrar">Cerrar licencia</button></form>`;
+    $('#cierre').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!confirm(`¿Cerrar la licencia de la tarjeta ${folio(t.folio)}?`)) return;
+      $('#cerrar').disabled = true;
+      try { await api(`/tarjetas/${t.id}/cerrar`, { method: 'POST', body: leerForm(['regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora', 'quien', 'solicitante']) }); toast('Licencia cerrada'); vistaDetalle(id); }
+      catch (er) { $('#msg').innerHTML = `<div class="err">${esc(er.message)}</div>`; $('#cerrar').disabled = false; }
+    };
+  }
+
+  if (TOKEN) {
+    $('#ctl').innerHTML = `<h2>Control</h2>
+      <button class="btn sec" id="editar">Editar tarjeta</button>
+      ${t.estado !== 'cancelada' ? '<button class="btn warn" id="cancelar">Cancelar tarjeta</button>' : ''}
+      ${t.estado !== 'abierta' ? '<button class="btn sec" id="reabrir">Reabrir licencia</button>' : ''}
+      <h2>Bitácora</h2><div id="bit" class="sec2"></div>`;
+    $('#editar').onclick = () => vistaEditar(t);
+    if ($('#cancelar')) $('#cancelar').onclick = async () => { const m = prompt('Motivo de la cancelación:'); if (!m) return; try { await api(`/tarjetas/${t.id}/cancelar`, { method: 'POST', body: { motivo: m } }); toast('Cancelada'); vistaDetalle(id); } catch (e) { toast(e.message); } };
+    if ($('#reabrir')) $('#reabrir').onclick = async () => { if (!confirm('¿Reabrir esta licencia?')) return; try { await api(`/tarjetas/${t.id}/reabrir`, { method: 'POST' }); toast('Reabierta'); vistaDetalle(id); } catch (e) { toast(e.message); } };
+    try {
+      const b = await api(`/tarjetas/${t.id}/bitacora`);
+      $('#bit').innerHTML = '<table class="bit">' + b.map((r) => `<tr><td>${new Date(r.fecha).toLocaleString('es-MX')}</td><td><b>${esc(r.accion)}</b> ${esc(r.detalle)}<br><span class="hint">${esc(r.actor)} · ${esc(r.ip)}</span></td></tr>`).join('') + '</table>';
+    } catch { /* sesión expirada */ }
+  }
+}
+
+function vistaEditar(t) {
+  app.innerHTML = `<div class="panel ${t.color}"><div class="tipo">EDITANDO COMO CONTROL</div><h3>No ${folio(t.folio)}</h3></div>` + formHTML(t, 'editar');
+  $('#form').onsubmit = async (e) => {
+    e.preventDefault(); $('#guardar').disabled = true;
+    try { await api('/tarjetas/' + t.id, { method: 'PUT', body: leerForm([...CAMPOS, 'regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora']) }); toast('Cambios guardados'); go('#/t/' + t.id); }
+    catch (er) { $('#msg').innerHTML = `<div class="err">${esc(er.message)}</div>`; $('#guardar').disabled = false; }
+  };
+}
+
+async function vistaControl() {
+  const { control } = await api('/control/estado');
+  if (!control) {
+    TOKEN = ''; localStorage.removeItem('ctl');
+    app.innerHTML = `<h2>Usuario de control</h2><form id="login" class="sec2"><label>RPE</label><input id="rpe" autocapitalize="characters" autocomplete="username" value="9MCVM"><label>Contraseña</label><input type="password" id="pw" autocomplete="current-password"><div id="msg"></div><button class="btn">Entrar</button></form>
+      ${acercaHTML()}<p class="hint">Solo el usuario de control puede editar, cancelar o reabrir tarjetas y administrar catálogos. Todos los demás pueden crear, cerrar, consultar y descargar.</p>`;
+    $('#login').onsubmit = async (e) => { e.preventDefault(); try { const r = await api('/control/login', { method: 'POST', body: { usuario: $('#rpe').value, password: $('#pw').value } }); TOKEN = r.token; localStorage.setItem('ctl', TOKEN); vistaControl(); } catch (er) { $('#msg').innerHTML = `<div class="err">${esc(er.message)}</div>`; } };
+    return;
+  }
+  const subs = await api('/control/subestaciones');
+  app.innerHTML = `<h2>Control</h2>
+    <div class="sec2"><h4>Folios (siguiente número)</h4>
+      <div class="row"><div><label>🟡 Amarilla</label><input type="number" min="1" id="sq-amarilla" value="${CAT.siguientes.amarilla}"></div>
+      <div><label>🔴 Roja</label><input type="number" min="1" id="sq-roja" value="${CAT.siguientes.roja}"></div></div>
+      <button class="btn sec" id="sq-guardar">Actualizar folios</button>
+      <div class="hint">Úsalo al arrancar para continuar con el consecutivo de las tarjetas impresas. Solo permite números mayores a los ya generados.</div></div>
+    <div class="sec2"><h4>Subestaciones (${subs.length})</h4>
+      <label>Agregar (una por línea)</label><textarea id="nuevas" placeholder="Una subestación por línea"></textarea>
+      <button class="btn sec" id="agregar">Agregar</button>
+      <div style="margin-top:10px">${subs.map((s) => `<div class="sub"><span>${esc(s.nombre)}</span><button data-id="${s.id}">Quitar</button></div>`).join('') || '<div class="hint">Aún no hay subestaciones. También se pueden escribir libremente al crear una tarjeta.</div>'}</div></div>
+    ${acercaHTML()}<button class="btn warn" id="salir">Cerrar sesión de control</button>`;
+  $('#sq-guardar').onclick = async () => { try { for (const c of ['amarilla', 'roja']) { const n = +$('#sq-' + c).value; if (n !== CAT.siguientes[c]) await api('/control/secuencia', { method: 'PUT', body: { color: c, siguiente: n } }); } await cargarCat(); toast('Folios actualizados'); vistaControl(); } catch (e) { toast(e.message); } };
+  $('#agregar').onclick = async () => { const nombres = $('#nuevas').value.split('\n').map((s) => s.trim()).filter(Boolean); if (!nombres.length) return; await api('/control/subestaciones', { method: 'POST', body: { nombres } }); await cargarCat(); vistaControl(); };
+  app.onclick = async (e) => { const b = e.target.closest('.sub button'); if (!b) return; if (!confirm('¿Quitar de la lista?')) return; await api('/control/subestaciones/' + b.dataset.id, { method: 'DELETE' }); await cargarCat(); vistaControl(); };
+  $('#salir').onclick = () => { TOKEN = ''; localStorage.removeItem('ctl'); vistaControl(); };
+}
+
+// ---------- router ----------
+async function ruta() {
+  app.onclick = null;
+  const h = CUR;
+  document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('on', (h === '#/' && a.dataset.tab === 'inicio') || (h.startsWith('#/tarjetas') && a.dataset.tab === 'tarjetas') || (h.startsWith('#/control') && a.dataset.tab === 'control')));
+  window.scrollTo(0, 0);
+  try {
+    if (!CAT) await cargarCat();
+    let m;
+    if (h === '#/') await vistaInicio();
+    else if (h === '#/tarjetas') await vistaTarjetas();
+    else if ((m = h.match(/^#\/nueva\/(amarilla|roja)$/))) vistaNueva(m[1]);
+    else if ((m = h.match(/^#\/t\/(\d+)$/))) await vistaDetalle(m[1]);
+    else if (h === '#/control') await vistaControl();
+    else go('#/');
+  } catch (e) { app.innerHTML = `<div class="err">${esc(e.message)}</div><button class="btn" onclick="ruta()">Reintentar</button>`; }
+}
+function go(h) { CUR = h; ruta(); }
+document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/"]'); if (!a) return; e.preventDefault(); go(a.getAttribute('href')); });
+ruta();
+
+</script></body></html>
