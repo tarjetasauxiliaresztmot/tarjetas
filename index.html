@@ -483,6 +483,29 @@ async function crear_(b) {
   await bitacora_(t, 'alta', b.color + ' folio ' + folio, actor);
   return decorar_(t);
 }
+async function correoCierre_(t) {
+  try {
+    if (PFX) return; // en modo prueba no se envía correo
+    const fd = new FormData();
+    fd.append('access_key', 'aac5c153-f05c-4f8c-87a1-b694b5d7114c');
+    fd.append('subject', 'Tarjeta auxiliar ' + t.color + ' ' + folioStr_(t.folio) + ' - ' + t.subestacion + ' - cerrada');
+    fd.append('from_name', 'Tarjetas Auxiliares');
+    fd.append('_unique', Date.now() + '-' + Math.random().toString(36).slice(2));
+    fd.append('Tarjeta', t.color + ' No ' + folioStr_(t.folio));
+    fd.append('Departamento', t.departamento || '');
+    fd.append('Subestación', t.subestacion || '');
+    fd.append('Equipo', t.equipo || '');
+    fd.append('Licencia No.', t.licencia_no || '');
+    fd.append('Se concede', fechaMx_(t.concede_fecha) + ' ' + t.concede_hora + ' (registró ' + (t.creada_por || '') + ')');
+    fd.append('Se regresa', fechaMx_(t.regresa_fecha) + ' ' + t.regresa_hora + ' (cerró ' + (t.cerrada_por || '') + ')');
+    fd.append('Comentarios', t.comentarios || '-');
+    const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { Accept: 'application/json' }, body: fd });
+    const j = await r.json();
+    if (!r.ok || !j.success) throw new Error(j.message || r.status);
+  } catch (e) {
+    try { await bitacora_(t, 'correo_error', String(e.message).slice(0, 200), 'sistema'); } catch (e2) { /* sin más */ }
+  }
+}
 async function cerrar_(id, b) {
   const t = await buscar_(id);
   if (t.estado !== 'abierta') throw err_('La tarjeta está ' + t.estado, 409);
@@ -494,6 +517,7 @@ async function cerrar_(id, b) {
   if (b.comentarios !== undefined) t.comentarios = txt_(b.comentarios, 600);
   await guardar_(t);
   await bitacora_(t, 'cierre', b.regresa_fecha + ' ' + b.regresa_hora, actor);
+  await correoCierre_(t);
   return decorar_(t);
 }
 async function editar_(id, b, actor) {
