@@ -392,6 +392,7 @@ async function ruta_(method, path, q, body, token) {
     const id = m[1], acc = m[2];
     if (!acc && method === 'GET') return decorar_(await buscar_(id));
     if (acc === 'pdf' && method === 'GET') return pdf_(decorar_(await buscar_(id)));
+    if (acc === 'correo' && method === 'POST') return correoCompartir_(id, body);
     if (acc === 'cerrar' && method === 'POST') return cerrar_(id, body);
     if (!acc && method === 'PUT') { const u = await ctl(); return editar_(id, body, u); }
     if (acc === 'cancelar' && method === 'POST') { const u = await ctl(); return cancelar_(id, body, u); }
@@ -483,28 +484,23 @@ async function crear_(b) {
   await bitacora_(t, 'alta', b.color + ' folio ' + folio, actor);
   return decorar_(t);
 }
+const CORREO_RESPALDO = 'alejandro.navarrom@cfe.mx';
+const reCorreoCfe_ = /^[a-z0-9._%+-]+@cfe.mx$/i;
+// Cola de correos: la plataforma solo escribe la solicitud en Firebase; un script de Google la envía (con PDF) desde Gmail.
+async function encolarCorreo_(t, tipo, para, quien) {
+  await addDoc('correos', { tarjeta_id: Number(t.id), para: para, tipo: tipo, estado: 'pendiente', solicitado_por: quien || '', creado: ahora_() });
+}
 async function correoCierre_(t) {
-  try {
-    if (PFX) return; // en modo prueba no se envía correo
-    const fd = new FormData();
-    fd.append('access_key', 'aac5c153-f05c-4f8c-87a1-b694b5d7114c');
-    fd.append('subject', 'Tarjeta auxiliar ' + t.color + ' ' + folioStr_(t.folio) + ' - ' + t.subestacion + ' - cerrada');
-    fd.append('from_name', 'Tarjetas Auxiliares');
-    fd.append('_unique', Date.now() + '-' + Math.random().toString(36).slice(2));
-    fd.append('Tarjeta', t.color + ' No ' + folioStr_(t.folio));
-    fd.append('Departamento', t.departamento || '');
-    fd.append('Subestación', t.subestacion || '');
-    fd.append('Equipo', t.equipo || '');
-    fd.append('Licencia No.', t.licencia_no || '');
-    fd.append('Se concede', fechaMx_(t.concede_fecha) + ' ' + t.concede_hora + ' (registró ' + (t.creada_por || '') + ')');
-    fd.append('Se regresa', fechaMx_(t.regresa_fecha) + ' ' + t.regresa_hora + ' (cerró ' + (t.cerrada_por || '') + ')');
-    fd.append('Comentarios', t.comentarios || '-');
-    const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { Accept: 'application/json' }, body: fd });
-    const j = await r.json();
-    if (!r.ok || !j.success) throw new Error(j.message || r.status);
-  } catch (e) {
-    try { await bitacora_(t, 'correo_error', String(e.message).slice(0, 200), 'sistema'); } catch (e2) { /* sin más */ }
-  }
+  try { await encolarCorreo_(t, 'cierre', CORREO_RESPALDO, t.cerrada_por); }
+  catch (e) { try { await bitacora_(t, 'correo_error', String(e.message).slice(0, 200), 'sistema'); } catch (e2) { /* sin más */ } }
+}
+async function correoCompartir_(id, b) {
+  const para = String(b.para || '').trim().toLowerCase();
+  if (!reCorreoCfe_.test(para)) throw err_('Escribe un correo válido de CFE (termina en @cfe.mx)');
+  const t = await buscar_(id);
+  await encolarCorreo_(t, 'compartir', para, txt_(b.quien, 120));
+  await bitacora_(t, 'correo', 'PDF a ' + para, txt_(b.quien, 120) || 'usuario');
+  return { ok: true };
 }
 async function cerrar_(id, b) {
   const t = await buscar_(id);
@@ -740,6 +736,10 @@ async function vistaDetalle(id) {
     <div class="sec2"><h4>COMENTARIOS</h4><div>${esc(t.comentarios) || '—'}</div>${t.motivo_cancelacion ? `<div class="err">Cancelada: ${esc(t.motivo_cancelacion)}</div>` : ''}</div>
     ${tarjetaVisual(t)}<button class="btn" id="pdf">⬇ Descargar PDF</button><div id="pdfmsg"></div>
     <button class="btn sec" id="compartir">Compartir</button>
+    <div class="sec2"><h4>Enviar PDF por correo de CFE</h4>
+      <input id="mail_para" type="email" inputmode="email" placeholder="usuario@cfe.mx" autocomplete="off">
+      <button class="btn sec" id="mail_enviar">✉ Enviar por correo</button><div id="mailmsg"></div>
+      <div class="hint">Llega en 1 o 2 minutos, con el PDF adjunto. Solo a direcciones @cfe.mx.</div></div>
     <div id="acciones"></div><div id="ctl"></div>`;
   async function obtenerPdf() {
     const x = await api(`/tarjetas/${t.id}/pdf`);
@@ -753,6 +753,14 @@ async function vistaDetalle(id) {
       const f = await obtenerPdf(); const url = URL.createObjectURL(f);
       $('#pdfmsg').innerHTML = `<a class="btn ok" href="${url}" download="${f.name}" target="_blank">Abrir / guardar ${f.name}</a>`;
     } catch (e) { $('#pdfmsg').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  try { $('#mail_para').value = localStorage.getItem('ta_mail_para') || ''; } catch (e) { /* sin más */ }
+  $('#mail_enviar').onclick = async () => {
+    const para = $('#mail_para').value.trim();
+    if (!/^[a-z0-9._%+-]+@cfe.mx$/i.test(para)) { $('#mailmsg').innerHTML = '<div class="err">Escribe un correo válido de CFE (termina en @cfe.mx)</div>'; return; }
+    $('#mailmsg').innerHTML = '<div class="hint">Enviando solicitud…</div>';
+    try { await api('/tarjetas/' + t.id + '/correo', { method: 'POST', body: { para: para } }); try { localStorage.setItem('ta_mail_para', para); } catch (e) { /* sin más */ } $('#mailmsg').innerHTML = '<div style="color:#067647;font-weight:bold">Listo: el PDF llegará a ' + esc(para) + ' en 1 o 2 minutos.</div>'; }
+    catch (e) { $('#mailmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
   };
   $('#compartir').onclick = async () => {
     try { const f = await obtenerPdf(); if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'Tarjeta ' + folio(t.folio) }); else toast('Este navegador no permite compartir; usa Descargar PDF'); }
