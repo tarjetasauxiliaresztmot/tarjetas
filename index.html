@@ -602,7 +602,7 @@ function api(path, opts = {}) {
   const [p, qs] = path.split('?');
   const query = Object.fromEntries(new URLSearchParams(qs || ''));
   const body = opts.body || {};
-  if (body.quien) { try { localStorage.setItem('rpe', body.quien); } catch (e) {} }
+  try { localStorage.removeItem('rpe'); } catch (e) {}
   return reqLocal(opts.method || 'GET', p, query, body, TOKEN).then((x) => {
     if (x.ok) return x.data;
     if (x.code === 401 && TOKEN) { TOKEN = ''; try { localStorage.removeItem('ctl'); } catch (e) {} }
@@ -701,7 +701,7 @@ function formHTML(t, modo) {
       <div class="row"><div><label>Fecha</label><input type="date" id="regresa_fecha" value="${t.regresa_fecha || ''}"></div>
       <div><label>Hora</label><input type="time" id="regresa_hora" value="${t.regresa_hora || ''}"></div></div></fieldset>` : ''}
     <label>Comentarios</label><textarea id="comentarios">${v('comentarios')}</textarea>
-    ${ed ? '' : '<label>Tu RPE (quien registra) *</label><input id="quien" value="' + esc(localStorage.getItem('rpe') || '') + '" required><label>Nombre de quien solicita la tarjeta *</label><input id="solicitante" required>'}
+    ${ed ? '' : '<label>Tu RPE (quien registra) *</label><input id="quien" autocomplete="off" required><label>Nombre de quien solicita la tarjeta *</label><input id="solicitante" required>'}
     <div id="msg"></div>
     <button class="btn ${t.color === 'roja' || t.color === 'amarilla' ? '' : ''}" id="guardar">${ed ? 'Guardar cambios' : 'Generar tarjeta ' + (t.color === 'roja' ? 'roja' : 'amarilla')}</button>
   </form>`;
@@ -773,7 +773,7 @@ async function vistaDetalle(id) {
       <label>Ejecutó (regresa)</label><input id="regresa_ejecuto">
       <div class="row"><div><label>Fecha de término *</label><input type="date" id="regresa_fecha" value="${hoy()}" required></div>
       <div><label>Hora de término *</label><input type="time" id="regresa_hora" value="${ahora()}" required></div></div>
-      <label>Tu RPE (quien cierra) *</label><input id="quien" value="${esc(localStorage.getItem('rpe') || '')}" required><label>Nombre de quien cierra la licencia *</label><input id="solicitante" required><div id="msg"></div><button class="btn ok" id="cerrar">Cerrar licencia</button></form>`;
+      <label>Tu RPE (quien cierra) *</label><input id="quien" autocomplete="off" required><label>Nombre de quien cierra la licencia *</label><input id="solicitante" required><div id="msg"></div><button class="btn ok" id="cerrar">Cerrar licencia</button></form>`;
     $('#cierre').onsubmit = async (e) => {
       e.preventDefault();
       if (!confirm(`¿Cerrar la licencia de la tarjeta ${folio(t.folio)}?`)) return;
