@@ -55,11 +55,13 @@ table.bit{width:100%;border-collapse:collapse;font-size:13px}.bit td{padding:6px
 </style></head><body>
 <header class="top"><div class="top-title">Tarjetas Auxiliares</div><div class="top-zona" id="zona"></div></header>
 <main id="app"></main>
+<script>window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&!a.innerHTML.replace(/\s/g,'')){a.innerHTML='<div style="padding:20px;font-family:Arial"><h3>No se pudo iniciar</h3><p>Es probable que el navegador de este celular esté desactualizado. Actualiza Chrome (y Android System WebView) desde Play Store, o abre la liga en otro navegador.</p><p style="color:#888;font-size:12px">'+String(e.message||'')+'</p></div>';}});
+setTimeout(function(){var a=document.getElementById('app');if(a&&!a.innerHTML.replace(/\s/g,'')){a.innerHTML='<div style="padding:20px;font-family:Arial"><h3>Cargando…</h3><p>Si tarda mucho, revisa tu internet o abre la liga en otro navegador (Chrome).</p></div>';}},6000);</script>
 <nav class="tabs"><a href="#/" data-tab="inicio">Inicio</a><a href="#/tarjetas" data-tab="tarjetas">Tarjetas</a><a href="#/control" data-tab="control">Control</a></nav>
 <div id="toast" class="toast" hidden></div>
 <script>
-const VERSION = '3.1.0';
-const ID_BUILD = 'TA-ZTMO-3.1.0-20261208-ANM';
+const VERSION = '3.2.0';
+const ID_BUILD = 'TA-ZTMO-3.2.0-20261209-ANM';
 const AUTOR = 'Alejandro Israel Navarro Montes';
 const ZONA = 'Zona de Transmisión Monterrey Oriente';
 const TZ = 'America/Monterrey';
@@ -79,7 +81,7 @@ const SUBESTACIONES_ZONA = [['CCD', 'Cuadro Maniobras Cuchillo'], ['CCL', 'Cuchi
 const COLS = ['id', 'color', 'folio', 'departamento_id', 'licencia_no', 'subestacion', 'equipo',
   'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora',
   'regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora',
-  'comentarios', 'estado', 'motivo_cancelacion', 'creada_en', 'creada_por', 'cerrada_en', 'cerrada_por'];
+  'comentarios', 'estado', 'motivo_cancelacion', 'creada_en', 'creada_por', 'cerrada_en', 'cerrada_por', 'lote'];
 const NUMCOLS = ['id', 'folio', 'departamento_id'];
 const FORMATOS = COLS.map((c) => (NUMCOLS.indexOf(c) >= 0 ? '0' : '@'));
 const reFecha = /^\d{4}-\d{2}-\d{2}$/;
@@ -237,10 +239,17 @@ const DOC = 'projects/' + FB_P + '/databases/(default)/documents';
 const PFX = /[?&]prueba/.test(location.search) ? 'x_' : '';
 const JH = { 'Content-Type': 'application/json' };
 async function fs(url, opt) {
-  const r = await fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'key=' + FB_K, opt);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error((j.error && j.error.message) || ('Error ' + r.status)); e.status = r.status; throw e; }
-  return j;
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const to = ctl ? setTimeout(() => ctl.abort(), 25000) : null;
+  try {
+    const r = await fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'key=' + FB_K, Object.assign({}, opt || {}, ctl ? { signal: ctl.signal } : {}));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error((j.error && j.error.message) || ('Error ' + r.status)); e.status = r.status; throw e; }
+    return j;
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('Sin respuesta del servidor. Revisa tu conexión a internet e intenta de nuevo.');
+    throw e;
+  } finally { if (to) clearTimeout(to); }
 }
 const toF = (v) => (typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v === null || v === undefined ? '' : v) });
 const fromF = (d) => { const o = {}; const f = d.fields || {}; for (const k in f) { o[k] = f[k].integerValue !== undefined ? Number(f[k].integerValue) : (f[k].stringValue !== undefined ? f[k].stringValue : ''); } return o; };
@@ -291,9 +300,9 @@ async function sha(s) {
 }
 
 const ahora_ = () => {
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
     .formatToParts(new Date()).reduce((a, x) => { a[x.type] = x.value; return a; }, {});
-  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute + ':' + p.second;
+  return p.year + '-' + p.month + '-' + p.day + 'T' + (p.hour === '24' ? '00' : p.hour) + ':' + p.minute + ':' + p.second;
 };
 const ahoraMx_ = () => { const a = ahora_(); return a.slice(8, 10) + '/' + a.slice(5, 7) + '/' + a.slice(0, 4) + ' ' + a.slice(11, 16); };
 const txt_ = (v, max) => String(v === null || v === undefined ? '' : v).trim().slice(0, max || 300);
@@ -388,6 +397,8 @@ async function ruta_(method, path, q, body, token) {
   if (method === 'PUT' && path === '/control/secuencia') { const u = await ctl(); return secuencia_(body, u); }
   if (method === 'GET' && path === '/tarjetas') return listar_(q);
   if (method === 'POST' && path === '/tarjetas') return crear_(body);
+  if (method === 'POST' && path === '/tarjetas/lote') return crearLote_(body);
+  if (method === 'POST' && path === '/tarjetas/cerrar-lote') return cerrarLote_(body);
   if ((m = path.match(/^\/tarjetas\/(\d+)(?:\/(\w+))?$/))) {
     const id = m[1], acc = m[2];
     if (!acc && method === 'GET') return decorar_(await buscar_(id));
@@ -451,6 +462,7 @@ async function listar_(q) {
   if (q.subestacion) l = l.filter((t) => t.subestacion === q.subestacion);
   if (q.color) l = l.filter((t) => t.color === q.color);
   if (q.estado) l = l.filter((t) => t.estado === q.estado);
+  if (q.lote) l = l.filter((t) => t.lote === q.lote);
   if (q.desde) l = l.filter((t) => t.concede_fecha >= q.desde);
   if (q.hasta) l = l.filter((t) => t.concede_fecha <= q.hasta);
   if (q.q) {
@@ -484,8 +496,55 @@ async function crear_(b) {
   await bitacora_(t, 'alta', b.color + ' folio ' + folio, actor);
   return decorar_(t);
 }
+async function crearLote_(b) {
+  const items = Array.isArray(b.items) ? b.items : [];
+  if (items.length < 2 || items.length > 10) throw err_('Elige de 2 a 10 tarjetas');
+  if (['amarilla', 'roja'].indexOf(b.color) < 0) throw err_('Color inválido');
+  const depto = DEPARTAMENTOS.filter((d) => String(d.id) === String(b.departamento_id))[0];
+  if (!depto) throw err_('Selecciona un departamento');
+  items.forEach((it, i) => {
+    const e = validar_(Object.assign({}, b, { licencia_no: it.licencia_no, equipo: it.equipo }), false);
+    if (e.length) throw err_('Tarjeta ' + (i + 1) + ': ' + e.join('. '));
+  });
+  const actor = quien_(b);
+  const n = items.length;
+  const ultimo = await inc('contadores/' + b.color, n);   // reserva n folios seguidos de un solo golpe
+  const idFin = await inc('contadores/ids', n);
+  const out = [];
+  const lote = 'L' + (idFin - n + 1);
+  for (let i = 0; i < n; i++) {
+    const folio = ultimo - n + 1 + i, id = idFin - n + 1 + i;
+    const t = {
+      id: id, color: b.color, folio: folio, departamento_id: depto.id,
+      licencia_no: txt_(items[i].licencia_no, 60), subestacion: txt_(b.subestacion, 120), equipo: txt_(items[i].equipo, 200),
+      concede_concedio: txt_(b.concede_concedio, 120), concede_ejecuto: txt_(b.concede_ejecuto, 120),
+      concede_fecha: b.concede_fecha, concede_hora: b.concede_hora,
+      regresa_concedio: '', regresa_ejecuto: '', regresa_fecha: '', regresa_hora: '',
+      comentarios: txt_(b.comentarios, 600), estado: 'abierta', motivo_cancelacion: '',
+      creada_en: ahora_(), creada_por: actor, cerrada_en: '', cerrada_por: '', lote: lote,
+    };
+    const o = {}; COLS.forEach((c) => { if (c !== 'id') o[c] = t[c]; });
+    await crearDoc('tarjetas/' + id, o);
+    await bitacora_(t, 'alta', b.color + ' folio ' + folio + ' (lote ' + (i + 1) + ' de ' + n + ')', actor);
+    out.push(decorar_(t));
+  }
+  invalida_();
+  return { tarjetas: out };
+}
+async function cerrarLote_(b) {
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => String(x)).filter((x, i, a) => /^[0-9]+$/.test(x) && a.indexOf(x) === i);
+  if (!ids.length || ids.length > 10) throw err_('Elige de 1 a 10 tarjetas');
+  const e0 = validar_(b, true); if (e0.length) throw err_(e0.join('. '));
+  quien_(b);
+  const cerradas = [], errores = [];
+  for (const id of ids) {
+    try { const t = await cerrar_(id, b); cerradas.push(t.folio); }
+    catch (e) { errores.push({ id: id, error: e.message }); }
+  }
+  return { cerradas: cerradas, errores: errores };
+}
 const CORREO_RESPALDO = 'alejandro.navarrom@cfe.mx';
-const reCorreoCfe_ = /^[a-z0-9._%+-]+@cfe.mx$/i;
+const reCorreoCfe_ = /^[a-z0-9._%+-]+@cfe\.mx$/i;
 // Cola de correos: la plataforma solo escribe la solicitud en Firebase; un script de Google la envía (con PDF) desde Gmail.
 async function encolarCorreo_(t, tipo, para, quien) {
   await addDoc('correos', { tarjeta_id: Number(t.id), para: para, tipo: tipo, estado: 'pendiente', solicitado_por: quien || '', creado: ahora_() });
@@ -570,7 +629,7 @@ let CUR = '#/';
 let TOKEN = '';
 try { TOKEN = localStorage.getItem('ctl') || ''; } catch (e) {}
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const acercaHTML = () => `<p class="hint" style="text-align:center;margin-top:18px">Tarjetas Auxiliares v${esc(CAT.version)} · ${esc(CAT.build)}<br>© 2026 ${esc(CAT.autor)}. Todos los derechos reservados.</p>`;
 const tarjetaVisual = (t) => {
   const roja = t.color === 'roja', bg = roja ? '#EE3B35' : '#F7D82F', ink = '#1a1a14';
@@ -600,7 +659,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 
 function api(path, opts = {}) {
   const [p, qs] = path.split('?');
-  const query = Object.fromEntries(new URLSearchParams(qs || ''));
+  const query = {}; new URLSearchParams(qs || '').forEach((val, key) => { query[key] = val; });
   const body = opts.body || {};
   try { localStorage.removeItem('rpe'); } catch (e) {}
   return reqLocal(opts.method || 'GET', p, query, body, TOKEN).then((x) => {
@@ -681,14 +740,15 @@ async function vistaTarjetas() {
 function subSel(s) { const i = document.getElementById('subestacion'); if (s.value === '__otra') { i.value = ''; i.style.display = 'block'; i.required = true; i.focus(); } else { i.value = s.value; i.style.display = 'none'; i.required = false; } }
 function formHTML(t, modo) {
   // modo: 'nueva' | 'editar'
-  const v = (k, d = '') => esc(t[k] ?? d);
+  const v = (k, d = '') => esc(t[k] === undefined || t[k] === null ? d : t[k]);
   const ed = modo === 'editar';
   return `<form id="form" autocomplete="off">
     <label>Departamento *</label><select id="departamento_id" required>${optsDeptos(t.departamento_id || localStorage.getItem('depto') || '', false)}</select>
-    <label>Licencia No. *</label><input id="licencia_no" value="${v('licencia_no')}" required inputmode="text" maxlength="30" pattern="[0-9\-]+" placeholder="20261206-0012" oninput="this.value=this.value.replace(/[^0-9-]/g,'')">
+    <label id="lb-lic">Licencia No. *</label><input id="licencia_no" value="${v('licencia_no')}" required inputmode="text" maxlength="30" pattern="[0-9\-]+" placeholder="20261206-0012" oninput="this.value=this.value.replace(/[^0-9-]/g,'')">
     <label>Subestación *</label><select id="sub-sel" required onchange="subSel(this)"><option value="">Elige la subestación…</option>${CAT.subestaciones.map((s) => `<option ${t.subestacion === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}<option value="__otra" ${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'selected' : ''}>Otra (escribir)</option></select>
     <input id="subestacion" placeholder="Escribe la subestación" value="${v('subestacion')}" style="display:${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'block' : 'none'}" ${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'required' : ''}>
-    <label>Equipo *</label><input id="equipo" value="${v('equipo')}" required>
+    <label id="lb-eq">Equipo *</label><input id="equipo" value="${v('equipo')}" required>
+    <div id="multi" style="display:none"></div>
     <fieldset><legend>SE CONCEDE</legend>
       <label>Concedió</label><input id="concede_concedio" value="${v('concede_concedio')}">
       <label>Ejecutó</label><input id="concede_ejecuto" value="${v('concede_ejecuto')}">
@@ -706,19 +766,49 @@ function formHTML(t, modo) {
     <button class="btn ${t.color === 'roja' || t.color === 'amarilla' ? '' : ''}" id="guardar">${ed ? 'Guardar cambios' : 'Generar tarjeta ' + (t.color === 'roja' ? 'roja' : 'amarilla')}</button>
   </form>`;
 }
-const leerForm = (ids) => Object.fromEntries(ids.map((i) => [i, $('#' + i)?.value ?? '']));
+const leerForm = (ids) => { const o = {}; ids.forEach((i) => { const el = $('#' + i); o[i] = el ? el.value : ''; }); return o; };
 const CAMPOS = ['departamento_id', 'licencia_no', 'subestacion', 'equipo', 'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora', 'comentarios', 'quien', 'solicitante'];
 
+function vistaLote(ts, color) {
+  app.innerHTML = '<div class="panel ' + color + '"><div class="tipo">TARJETAS GENERADAS</div><h3>' + ts.length + ' tarjetas: ' + folio(ts[0].folio) + ' al ' + folio(ts[ts.length - 1].folio) + '</h3></div>' +
+    ts.map((t) => '<a class="btn sec" href="#/t/' + t.id + '">Abrir ' + folio(t.folio) + ' · ' + esc(t.licencia_no) + ' · ' + esc(t.equipo) + '</a>').join('') +
+    '<a class="btn" href="#/tarjetas">Ir a la lista</a>';
+}
 function vistaNueva(color) {
+  const opts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<option value="' + n + '">' + (n === 1 ? '1 (una sola)' : n + ' consecutivas') + '</option>').join('');
   app.innerHTML = `<div class="panel ${color}"><div class="tipo">NUEVA TARJETA AUXILIAR</div><h3>${color === 'roja' ? '🔴 Roja · trabajo en muerto' : '🟡 Amarilla · trabajo en vivo'}</h3>
-    <div class="tipo">Folio asignado al guardar: ${folio(CAT.siguientes[color])}</div></div>` + formHTML({ color }, 'nueva');
+    <div class="tipo">Folio asignado al guardar: ${folio(CAT.siguientes[color])}</div></div>
+    <div class="sec2"><label>¿Cuántas tarjetas necesitas?</label><select id="cantidad">${opts}</select><div class="hint" id="cant-info">Si pides varias, se reservan folios seguidos y solo capturas la licencia y el equipo de cada una; lo demás es igual para todas.</div></div>` + formHTML({ color }, 'nueva');
+  const pintaMulti = () => {
+    const n = +$('#cantidad').value, multi = n > 1, f0 = CAT.siguientes[color];
+    ['#licencia_no', '#lb-lic', '#equipo', '#lb-eq'].forEach((s) => { $(s).style.display = multi ? 'none' : ''; });
+    $('#licencia_no').required = !multi; $('#equipo').required = !multi;
+    const box = $('#multi'); box.style.display = multi ? 'block' : 'none';
+    if (!multi) { box.innerHTML = ''; $('#cant-info').textContent = 'Si pides varias, se reservan folios seguidos y solo capturas la licencia y el equipo de cada una; lo demás es igual para todas.'; return; }
+    $('#cant-info').textContent = 'Se reservan los folios ' + folio(f0) + ' al ' + folio(f0 + n - 1) + '. Captura solo la licencia y el equipo de cada tarjeta.';
+    const pl = Array.prototype.map.call(box.querySelectorAll('.m-lic'), (x) => x.value), pe = Array.prototype.map.call(box.querySelectorAll('.m-eq'), (x) => x.value);
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      h += '<div class="sec2"><h4>Tarjeta ' + folio(f0 + i) + '</h4><label>Licencia No. *</label><input class="m-lic" inputmode="text" maxlength="30" pattern="[0-9\\-]+" placeholder="20261206-0012" required oninput="this.value=this.value.replace(/[^0-9-]/g,\'\')" value="' + esc(pl[i] || '') + '"><label>Equipo *</label><input class="m-eq" required value="' + esc(pe[i] || '') + '"></div>';
+    }
+    box.innerHTML = h;
+  };
+  $('#cantidad').onchange = pintaMulti;
   $('#form').onsubmit = async (e) => {
     e.preventDefault(); const b = $('#guardar'); b.disabled = true; $('#msg').innerHTML = '';
     try {
-      const t = await api('/tarjetas', { method: 'POST', body: { ...leerForm(CAMPOS), color } });
+      const n = +$('#cantidad').value;
+      if (n > 1) {
+        const lic = Array.prototype.map.call(document.querySelectorAll('.m-lic'), (x) => x.value), eq = Array.prototype.map.call(document.querySelectorAll('.m-eq'), (x) => x.value);
+        const items = lic.map((l, i) => ({ licencia_no: l, equipo: eq[i] }));
+        const r = await api('/tarjetas/lote', { method: 'POST', body: Object.assign({}, leerForm(CAMPOS), { color: color, items: items }) });
+        localStorage.setItem('depto', r.tarjetas[0].departamento_id);
+        await cargarCat(); toast(r.tarjetas.length + ' tarjetas generadas'); vistaLote(r.tarjetas, color); return;
+      }
+      const t = await api('/tarjetas', { method: 'POST', body: Object.assign({}, leerForm(CAMPOS), { color: color }) });
       localStorage.setItem('depto', t.departamento_id);
-      await cargarCat(); toast(`Tarjeta ${folio(t.folio)} generada`); go('#/t/' + t.id);
-    } catch (er) { $('#msg').innerHTML = `<div class="err">${esc(er.message)}</div>`; b.disabled = false; }
+      await cargarCat(); toast('Tarjeta ' + folio(t.folio) + ' generada'); go('#/t/' + t.id);
+    } catch (er) { $('#msg').innerHTML = '<div class="err">' + esc(er.message) + '</div>'; b.disabled = false; }
   };
 }
 
@@ -763,23 +853,45 @@ async function vistaDetalle(id) {
     catch (e) { $('#mailmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
   };
   $('#compartir').onclick = async () => {
-    try { const f = await obtenerPdf(); if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'Tarjeta ' + folio(t.folio) }); else toast('Este navegador no permite compartir; usa Descargar PDF'); }
+    try { const f = await obtenerPdf(); if ((navigator.canShare && navigator.canShare({ files: [f] }))) await navigator.share({ files: [f], title: 'Tarjeta ' + folio(t.folio) }); else toast('Este navegador no permite compartir; usa Descargar PDF'); }
     catch (e) { if (e.name !== 'AbortError') toast('No se pudo compartir'); }
   };
 
+  let grupo = [];
+  if (t.lote) { try { grupo = await api('/tarjetas?lote=' + encodeURIComponent(t.lote) + '&limit=20'); } catch (e3) { grupo = []; } }
+  grupo.sort((a, b) => a.folio - b.folio);
+  const grpHTML = grupo.length > 1 ? '<div class="sec2"><h4>Grupo de ' + grupo.length + ' tarjetas (' + folio(grupo[0].folio) + ' al ' + folio(grupo[grupo.length - 1].folio) + ')</h4>' +
+    grupo.map((g) => '<div class="kv"><b>' + folio(g.folio) + '</b><span>' + (g.id === t.id ? '<b>Esta tarjeta</b>' : '<a href="#/t/' + g.id + '">' + esc(g.licencia_no) + ' · ' + esc(g.equipo) + '</a>') + ' · ' + g.estado + '</span></div>').join('') + '</div>' : '';
+  const otras = grupo.filter((g) => g.id !== t.id && g.estado === 'abierta');
+  if (t.estado !== 'abierta') $('#acciones').innerHTML = grpHTML;
   if (t.estado === 'abierta') {
-    $('#acciones').innerHTML = `<h2>Cerrar licencia</h2><form id="cierre" class="sec2" autocomplete="off">
+    const selHTML = otras.length ? '<div class="sec2"><h4>¿Cuáles tarjetas del grupo cierras?</h4>' +
+      '<label style="display:block;margin:8px 0;font-weight:700"><input type="checkbox" checked disabled style="width:auto;margin-right:8px">' + folio(t.folio) + ' · ' + esc(t.licencia_no) + ' · ' + esc(t.equipo) + ' (esta)</label>' +
+      otras.map((g) => '<label style="display:block;margin:8px 0;font-weight:700"><input type="checkbox" class="cl-sel" value="' + g.id + '" style="width:auto;margin-right:8px">' + folio(g.folio) + ' · ' + esc(g.licencia_no) + ' · ' + esc(g.equipo) + '</label>').join('') +
+      '<button type="button" class="btn sec" id="cl-todas">Marcar todas</button><div class="hint">Solo se cierran las que marques. Las demás siguen abiertas y las cierras después.</div></div>' : '';
+    $('#acciones').innerHTML = grpHTML + `<h2>Cerrar licencia</h2><form id="cierre" class="sec2" autocomplete="off">
+      ${selHTML}
       <label>Concedió (regresa)</label><input id="regresa_concedio">
       <label>Ejecutó (regresa)</label><input id="regresa_ejecuto">
       <div class="row"><div><label>Fecha de término *</label><input type="date" id="regresa_fecha" value="${hoy()}" required></div>
       <div><label>Hora de término *</label><input type="time" id="regresa_hora" value="${ahora()}" required></div></div>
       <label>Tu RPE (quien cierra) *</label><input id="quien" autocomplete="off" required><label>Nombre de quien cierra la licencia *</label><input id="solicitante" required><div id="msg"></div><button class="btn ok" id="cerrar">Cerrar licencia</button></form>`;
+    if ($('#cl-todas')) $('#cl-todas').onclick = () => { const cs = document.querySelectorAll('.cl-sel'); const todas = Array.prototype.every.call(cs, (c) => c.checked); Array.prototype.forEach.call(cs, (c) => { c.checked = !todas; }); $('#cl-todas').textContent = todas ? 'Marcar todas' : 'Quitar marcas'; };
     $('#cierre').onsubmit = async (e) => {
       e.preventDefault();
-      if (!confirm(`¿Cerrar la licencia de la tarjeta ${folio(t.folio)}?`)) return;
+      const extra = Array.prototype.filter.call(document.querySelectorAll('.cl-sel'), (c) => c.checked).map((c) => c.value);
+      const ids = [String(t.id)].concat(extra);
+      if (!confirm(ids.length > 1 ? '¿Cerrar las licencias de ' + ids.length + ' tarjetas del grupo?' : '¿Cerrar la licencia de la tarjeta ' + folio(t.folio) + '?')) return;
       $('#cerrar').disabled = true;
-      try { await api(`/tarjetas/${t.id}/cerrar`, { method: 'POST', body: leerForm(['regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora', 'quien', 'solicitante']) }); toast('Licencia cerrada'); vistaDetalle(id); }
-      catch (er) { $('#msg').innerHTML = `<div class="err">${esc(er.message)}</div>`; $('#cerrar').disabled = false; }
+      try {
+        const f = leerForm(['regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora', 'quien', 'solicitante']);
+        if (ids.length > 1) {
+          const r = await api('/tarjetas/cerrar-lote', { method: 'POST', body: Object.assign({}, f, { ids: ids }) });
+          if (r.errores.length) alert('Se cerraron ' + r.cerradas.length + ' tarjetas, pero ' + r.errores.length + ' no se pudieron cerrar:\n' + r.errores.map((x) => '- ' + x.error).join('\n'));
+          else toast(r.cerradas.length + ' licencias cerradas');
+        } else { await api('/tarjetas/' + t.id + '/cerrar', { method: 'POST', body: f }); toast('Licencia cerrada'); }
+        vistaDetalle(id);
+      } catch (er) { $('#msg').innerHTML = '<div class="err">' + esc(er.message) + '</div>'; $('#cerrar').disabled = false; }
     };
   }
 
@@ -795,7 +907,7 @@ async function vistaDetalle(id) {
     try {
       const b = await api(`/tarjetas/${t.id}/bitacora`);
       $('#bit').innerHTML = '<table class="bit">' + b.map((r) => `<tr><td>${new Date(r.fecha).toLocaleString('es-MX')}</td><td><b>${esc(r.accion)}</b> ${esc(r.detalle)}<br><span class="hint">${esc(r.actor)} · ${esc(r.ip)}</span></td></tr>`).join('') + '</table>';
-    } catch { /* sesión expirada */ }
+    } catch (e2) { /* sesión expirada */ }
   }
 }
 
