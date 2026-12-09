@@ -60,8 +60,8 @@ setTimeout(function(){var a=document.getElementById('app');if(a&&!a.innerHTML.re
 <nav class="tabs"><a href="#/" data-tab="inicio">Inicio</a><a href="#/tarjetas" data-tab="tarjetas">Tarjetas</a><a href="#/control" data-tab="control">Control</a></nav>
 <div id="toast" class="toast" hidden></div>
 <script>
-const VERSION = '3.2.0';
-const ID_BUILD = 'TA-ZTMO-3.2.0-20261209-ANM';
+const VERSION = '3.3.0';
+const ID_BUILD = 'TA-ZTMO-3.3.0-20261209-ANM';
 const AUTOR = 'Alejandro Israel Navarro Montes';
 const ZONA = 'Zona de Transmisión Monterrey Oriente';
 const TZ = 'America/Monterrey';
@@ -81,7 +81,7 @@ const SUBESTACIONES_ZONA = [['CCD', 'Cuadro Maniobras Cuchillo'], ['CCL', 'Cuchi
 const COLS = ['id', 'color', 'folio', 'departamento_id', 'licencia_no', 'subestacion', 'equipo',
   'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora',
   'regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora',
-  'comentarios', 'estado', 'motivo_cancelacion', 'creada_en', 'creada_por', 'cerrada_en', 'cerrada_por', 'lote'];
+  'comentarios', 'estado', 'motivo_cancelacion', 'creada_en', 'creada_por', 'cerrada_en', 'cerrada_por', 'lote', 'rim'];
 const NUMCOLS = ['id', 'folio', 'departamento_id'];
 const FORMATOS = COLS.map((c) => (NUMCOLS.indexOf(c) >= 0 ? '0' : '@'));
 const reFecha = /^\d{4}-\d{2}-\d{2}$/;
@@ -398,6 +398,8 @@ async function ruta_(method, path, q, body, token) {
   if (method === 'GET' && path === '/tarjetas') return listar_(q);
   if (method === 'POST' && path === '/tarjetas') return crear_(body);
   if (method === 'POST' && path === '/tarjetas/lote') return crearLote_(body);
+  if (method === 'POST' && path === '/tarjetas/reservar') return reservar_(body);
+  if (method === 'POST' && path === '/tarjetas/liberar') return liberar_(body);
   if (method === 'POST' && path === '/tarjetas/cerrar-lote') return cerrarLote_(body);
   if ((m = path.match(/^\/tarjetas\/(\d+)(?:\/(\w+))?$/))) {
     const id = m[1], acc = m[2];
@@ -477,6 +479,7 @@ async function crear_(b) {
   const depto = DEPARTAMENTOS.filter((d) => String(d.id) === String(b.departamento_id))[0];
   if (!depto) throw err_('Selecciona un departamento');
   const errores = validar_(b, false);
+  if (!rim_(b.rim)) errores.push('Falta la RIM');
   if (errores.length) throw err_(errores.join('. '));
   const actor = quien_(b);
   const folio = await inc('contadores/' + b.color, 1);   // el servidor asigna el folio, sin repetirse
@@ -488,13 +491,56 @@ async function crear_(b) {
     concede_fecha: b.concede_fecha, concede_hora: b.concede_hora,
     regresa_concedio: '', regresa_ejecuto: '', regresa_fecha: '', regresa_hora: '',
     comentarios: txt_(b.comentarios, 600), estado: 'abierta', motivo_cancelacion: '',
-    creada_en: ahora_(), creada_por: actor, cerrada_en: '', cerrada_por: '',
+    creada_en: ahora_(), creada_por: actor, cerrada_en: '', cerrada_por: '', rim: rim_(b.rim),
   };
   const o = {}; COLS.forEach((c) => { if (c !== 'id') o[c] = t[c]; });
   await crearDoc('tarjetas/' + id, o);
   invalida_();
   await bitacora_(t, 'alta', b.color + ' folio ' + folio, actor);
   return decorar_(t);
+}
+const rim_ = (v) => txt_(v, 40).toUpperCase();
+async function barrer_() {
+  const l = await listDocs('reservas');
+  for (const r of l) {
+    if (r.estado === 'activa' && Date.now() - Number(r.creada_ms) > 20 * 60 * 1000) {
+      try { await setDoc('reservas/' + r._id, { color: r.color, desde: Number(r.desde), n: Number(r.n), id0: Number(r.id0), estado: 'liberada', creada_ms: Number(r.creada_ms) }); await liberarFolios_(r, 0); } catch (e) { /* otro usuario ya lo hizo */ }
+    }
+  }
+}
+async function liberarFolios_(r, desdeIdx) {
+  // los folios reservados que no se usaron quedan como tarjetas canceladas, para que la numeración no tenga huecos
+  const n = Number(r.n);
+  for (let i = desdeIdx; i < n; i++) {
+    const folioN = Number(r.desde) + i, id = Number(r.id0) + i;
+    const t = {
+      id: id, color: r.color, folio: folioN, departamento_id: DEPARTAMENTOS[0].id, licencia_no: '0', subestacion: '', equipo: '',
+      concede_concedio: '', concede_ejecuto: '', concede_fecha: '', concede_hora: '', regresa_concedio: '', regresa_ejecuto: '', regresa_fecha: '', regresa_hora: '',
+      comentarios: '', estado: 'cancelada', motivo_cancelacion: 'Folio reservado y no utilizado',
+      creada_en: ahora_(), creada_por: 'sistema', cerrada_en: '', cerrada_por: '', lote: '', rim: '',
+    };
+    const o = {}; COLS.forEach((c) => { if (c !== 'id') o[c] = t[c]; });
+    try { await crearDoc('tarjetas/' + id, o); await bitacora_(t, 'cancelacion', 'Folio reservado y no utilizado', 'sistema'); } catch (e) { /* ya existía */ }
+  }
+  invalida_();
+}
+async function reservar_(b) {
+  if (['amarilla', 'roja'].indexOf(b.color) < 0) throw err_('Color inválido');
+  const n = parseInt(b.n, 10);
+  if (!(n >= 2 && n <= 10)) throw err_('Elige de 2 a 10 tarjetas');
+  await barrer_();
+  const ultimo = await inc('contadores/' + b.color, n);   // aparta n folios seguidos desde ya
+  const idFin = await inc('contadores/ids', n);
+  const desde = ultimo - n + 1, id0 = idFin - n + 1, key = b.color + '-' + desde;
+  await crearDoc('reservas/' + key, { color: b.color, desde: desde, n: n, id0: id0, estado: 'activa', creada_ms: Date.now() });
+  return { reserva: key, desde: desde, hasta: ultimo, n: n };
+}
+async function liberar_(b) {
+  const r = (await listDocs('reservas')).filter((x) => x._id === String(b.reserva))[0];
+  if (!r || r.estado !== 'activa') return { liberada: false };
+  await setDoc('reservas/' + r._id, { color: r.color, desde: Number(r.desde), n: Number(r.n), id0: Number(r.id0), estado: 'liberada', creada_ms: Number(r.creada_ms) });
+  await liberarFolios_(r, 0);
+  return { liberada: true };
 }
 async function crearLote_(b) {
   const items = Array.isArray(b.items) ? b.items : [];
@@ -504,16 +550,27 @@ async function crearLote_(b) {
   if (!depto) throw err_('Selecciona un departamento');
   items.forEach((it, i) => {
     const e = validar_(Object.assign({}, b, { licencia_no: it.licencia_no, equipo: it.equipo }), false);
+    if (!rim_(it.rim)) e.push('Falta la RIM');
     if (e.length) throw err_('Tarjeta ' + (i + 1) + ': ' + e.join('. '));
   });
   const actor = quien_(b);
   const n = items.length;
-  const ultimo = await inc('contadores/' + b.color, n);   // reserva n folios seguidos de un solo golpe
-  const idFin = await inc('contadores/ids', n);
+  let desde, id0, res = null;
+  if (b.reserva) {
+    res = (await listDocs('reservas')).filter((x) => x._id === String(b.reserva))[0];
+    if (!res || res.estado !== 'activa') throw err_('La reserva de folios venció. Vuelve a elegir la cantidad de tarjetas.');
+    if (res.color !== b.color || n > Number(res.n)) throw err_('La reserva no coincide con las tarjetas capturadas');
+    await setDoc('reservas/' + res._id, { color: res.color, desde: Number(res.desde), n: Number(res.n), id0: Number(res.id0), estado: 'usada', creada_ms: Number(res.creada_ms) });
+    desde = Number(res.desde); id0 = Number(res.id0);
+  } else {
+    const ultimo = await inc('contadores/' + b.color, n);
+    const idFin = await inc('contadores/ids', n);
+    desde = ultimo - n + 1; id0 = idFin - n + 1;
+  }
   const out = [];
-  const lote = 'L' + (idFin - n + 1);
+  const lote = 'L' + id0;
   for (let i = 0; i < n; i++) {
-    const folio = ultimo - n + 1 + i, id = idFin - n + 1 + i;
+    const folio = desde + i, id = id0 + i;
     const t = {
       id: id, color: b.color, folio: folio, departamento_id: depto.id,
       licencia_no: txt_(items[i].licencia_no, 60), subestacion: txt_(b.subestacion, 120), equipo: txt_(items[i].equipo, 200),
@@ -521,13 +578,14 @@ async function crearLote_(b) {
       concede_fecha: b.concede_fecha, concede_hora: b.concede_hora,
       regresa_concedio: '', regresa_ejecuto: '', regresa_fecha: '', regresa_hora: '',
       comentarios: txt_(b.comentarios, 600), estado: 'abierta', motivo_cancelacion: '',
-      creada_en: ahora_(), creada_por: actor, cerrada_en: '', cerrada_por: '', lote: lote,
+      creada_en: ahora_(), creada_por: actor, cerrada_en: '', cerrada_por: '', lote: lote, rim: rim_(items[i].rim),
     };
     const o = {}; COLS.forEach((c) => { if (c !== 'id') o[c] = t[c]; });
     await crearDoc('tarjetas/' + id, o);
     await bitacora_(t, 'alta', b.color + ' folio ' + folio + ' (lote ' + (i + 1) + ' de ' + n + ')', actor);
     out.push(decorar_(t));
   }
+  if (res && n < Number(res.n)) await liberarFolios_(res, n);
   invalida_();
   return { tarjetas: out };
 }
@@ -582,7 +640,7 @@ async function editar_(id, b, actor) {
   if (errores.length) throw err_(errores.join('. '));
   const depto = DEPARTAMENTOS.filter((d) => String(d.id) === String(n.departamento_id))[0];
   if (!depto) throw err_('Departamento inválido');
-  const campos = ['licencia_no', 'subestacion', 'equipo', 'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora', 'regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora', 'comentarios'];
+  const campos = ['licencia_no', 'rim', 'subestacion', 'equipo', 'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora', 'regresa_concedio', 'regresa_ejecuto', 'regresa_fecha', 'regresa_hora', 'comentarios'];
   const cambios = [], ant = Object.assign({}, t);
   t.departamento_id = depto.id;
   campos.forEach((c) => { t[c] = txt_(n[c], c === 'comentarios' ? 600 : 200); });
@@ -642,7 +700,7 @@ const tarjetaVisual = (t) => {
       <div style="text-align:center;font:700 20px Arial;margin-top:4px">${roja ? 'TRABAJO EN MUERTO' : 'TRABAJO EN VIVO'}</div>
       <div style="text-align:center;font:10px Arial">${roja ? 'TARJETA ROJA · NO OPERE ESTE EQUIPO' : 'TARJETA AMARILLA'}</div>
       <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid ${ink};border-bottom:2px solid ${ink};margin-top:10px;padding:4px 0"><span style="font:15px Arial">Tarjeta Auxiliar</span><b style="font:700 24px Arial">No ${folio(t.folio)}</b></div>
-      ${f('Licencia No.', t.licencia_no, true)}${f('Departamento', t.departamento)}${f('Subestación', t.subestacion)}${f('Equipo', t.equipo)}
+      ${f('Licencia No.', t.licencia_no, true)}${f('RIM', t.rim)}${f('Departamento', t.departamento)}${f('Subestación', t.subestacion)}${f('Equipo', t.equipo)}
       ${sec('SE CONCEDE', t.concede_concedio, t.concede_ejecuto, t.concede_fecha, t.concede_hora)}
       ${sec('SE REGRESA', t.regresa_concedio, t.regresa_ejecuto, t.regresa_fecha, t.regresa_hora)}
       ${f('Comentarios', t.comentarios)}
@@ -745,6 +803,7 @@ function formHTML(t, modo) {
   return `<form id="form" autocomplete="off">
     <label>Departamento *</label><select id="departamento_id" required>${optsDeptos(t.departamento_id || localStorage.getItem('depto') || '', false)}</select>
     <label id="lb-lic">Licencia No. *</label><input id="licencia_no" value="${v('licencia_no')}" required inputmode="text" maxlength="30" pattern="[0-9\-]+" placeholder="20261206-0012" oninput="this.value=this.value.replace(/[^0-9-]/g,'')">
+    <label id="lb-rim">RIM *</label><input id="rim" value="${v('rim')}" ${ed ? '' : 'required'} maxlength="40" placeholder="MOT-SUB-HUI-0000" style="text-transform:uppercase">
     <label>Subestación *</label><select id="sub-sel" required onchange="subSel(this)"><option value="">Elige la subestación…</option>${CAT.subestaciones.map((s) => `<option ${t.subestacion === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}<option value="__otra" ${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'selected' : ''}>Otra (escribir)</option></select>
     <input id="subestacion" placeholder="Escribe la subestación" value="${v('subestacion')}" style="display:${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'block' : 'none'}" ${t.subestacion && !CAT.subestaciones.includes(t.subestacion) ? 'required' : ''}>
     <label id="lb-eq">Equipo *</label><input id="equipo" value="${v('equipo')}" required>
@@ -767,41 +826,69 @@ function formHTML(t, modo) {
   </form>`;
 }
 const leerForm = (ids) => { const o = {}; ids.forEach((i) => { const el = $('#' + i); o[i] = el ? el.value : ''; }); return o; };
-const CAMPOS = ['departamento_id', 'licencia_no', 'subestacion', 'equipo', 'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora', 'comentarios', 'quien', 'solicitante'];
+const CAMPOS = ['departamento_id', 'licencia_no', 'rim', 'subestacion', 'equipo', 'concede_concedio', 'concede_ejecuto', 'concede_fecha', 'concede_hora', 'comentarios', 'quien', 'solicitante'];
 
 function vistaLote(ts, color) {
   app.innerHTML = '<div class="panel ' + color + '"><div class="tipo">TARJETAS GENERADAS</div><h3>' + ts.length + ' tarjetas: ' + folio(ts[0].folio) + ' al ' + folio(ts[ts.length - 1].folio) + '</h3></div>' +
     ts.map((t) => '<a class="btn sec" href="#/t/' + t.id + '">Abrir ' + folio(t.folio) + ' · ' + esc(t.licencia_no) + ' · ' + esc(t.equipo) + '</a>').join('') +
     '<a class="btn" href="#/tarjetas">Ir a la lista</a>';
 }
+let resPend = null;
+function soltarReserva() {
+  if (!resPend) return;
+  const k = resPend.reserva; resPend = null;
+  api('/tarjetas/liberar', { method: 'POST', body: { reserva: k } }).catch(function () {});
+}
+window.addEventListener('hashchange', function () { if (resPend && location.hash.indexOf('#/nueva') !== 0) soltarReserva(); });
 function vistaNueva(color) {
+  soltarReserva();
+  const TXT = 'Si pides varias, se apartan folios seguidos al momento de elegirlas; solo capturas la licencia, la RIM y el equipo de cada una. Lo demás es igual para todas.';
   const opts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => '<option value="' + n + '">' + (n === 1 ? '1 (una sola)' : n + ' consecutivas') + '</option>').join('');
   app.innerHTML = `<div class="panel ${color}"><div class="tipo">NUEVA TARJETA AUXILIAR</div><h3>${color === 'roja' ? '🔴 Roja · trabajo en muerto' : '🟡 Amarilla · trabajo en vivo'}</h3>
     <div class="tipo">Folio asignado al guardar: ${folio(CAT.siguientes[color])}</div></div>
-    <div class="sec2"><label>¿Cuántas tarjetas necesitas?</label><select id="cantidad">${opts}</select><div class="hint" id="cant-info">Si pides varias, se reservan folios seguidos y solo capturas la licencia y el equipo de cada una; lo demás es igual para todas.</div></div>` + formHTML({ color }, 'nueva');
+    <div class="sec2"><label>¿Cuántas tarjetas necesitas?</label><select id="cantidad">${opts}</select><div class="hint" id="cant-info">${TXT}</div></div>` + formHTML({ color }, 'nueva');
   const pintaMulti = () => {
-    const n = +$('#cantidad').value, multi = n > 1, f0 = CAT.siguientes[color];
-    ['#licencia_no', '#lb-lic', '#equipo', '#lb-eq'].forEach((s) => { $(s).style.display = multi ? 'none' : ''; });
-    $('#licencia_no').required = !multi; $('#equipo').required = !multi;
+    const n = +$('#cantidad').value, multi = n > 1;
+    ['#licencia_no', '#lb-lic', '#equipo', '#lb-eq', '#rim', '#lb-rim'].forEach((s) => { $(s).style.display = multi ? 'none' : ''; });
+    $('#licencia_no').required = !multi; $('#equipo').required = !multi; $('#rim').required = !multi;
     const box = $('#multi'); box.style.display = multi ? 'block' : 'none';
-    if (!multi) { box.innerHTML = ''; $('#cant-info').textContent = 'Si pides varias, se reservan folios seguidos y solo capturas la licencia y el equipo de cada una; lo demás es igual para todas.'; return; }
-    $('#cant-info').textContent = 'Se reservan los folios ' + folio(f0) + ' al ' + folio(f0 + n - 1) + '. Captura solo la licencia y el equipo de cada tarjeta.';
-    const pl = Array.prototype.map.call(box.querySelectorAll('.m-lic'), (x) => x.value), pe = Array.prototype.map.call(box.querySelectorAll('.m-eq'), (x) => x.value);
+    if (!multi) { box.innerHTML = ''; $('#cant-info').textContent = TXT; return; }
+    const f0 = resPend.desde;
+    $('#cant-info').textContent = 'Folios apartados para ti: ' + folio(f0) + ' al ' + folio(f0 + n - 1) + ' (nadie más los puede tomar). Si no los usas en 20 minutos se liberan.';
+    const g = (c) => Array.prototype.map.call(box.querySelectorAll(c), (x) => x.value);
+    const pl = g('.m-lic'), pr = g('.m-rim'), pe = g('.m-eq');
     let h = '';
     for (let i = 0; i < n; i++) {
-      h += '<div class="sec2"><h4>Tarjeta ' + folio(f0 + i) + '</h4><label>Licencia No. *</label><input class="m-lic" inputmode="text" maxlength="30" pattern="[0-9\\-]+" placeholder="20261206-0012" required oninput="this.value=this.value.replace(/[^0-9-]/g,\'\')" value="' + esc(pl[i] || '') + '"><label>Equipo *</label><input class="m-eq" required value="' + esc(pe[i] || '') + '"></div>';
+      h += '<div class="sec2"><h4>Tarjeta ' + folio(f0 + i) + '</h4><label>Licencia No. *</label><input class="m-lic" inputmode="text" maxlength="30" pattern="[0-9\\-]+" placeholder="20261206-0012" required oninput="this.value=this.value.replace(/[^0-9-]/g,\'\')" value="' + esc(pl[i] || '') + '">' +
+        '<label>RIM *</label><input class="m-rim" required maxlength="40" placeholder="MOT-SUB-HUI-0000" style="text-transform:uppercase" value="' + esc(pr[i] !== undefined ? pr[i] : (pr[0] || '')) + '">' +
+        '<label>Equipo *</label><input class="m-eq" required value="' + esc(pe[i] || '') + '"></div>';
     }
     box.innerHTML = h;
   };
-  $('#cantidad').onchange = pintaMulti;
+  $('#cantidad').onchange = async () => {
+    const n = +$('#cantidad').value, sel = $('#cantidad'), btn = $('#guardar');
+    $('#msg').innerHTML = '';
+    if (n === 1) { soltarReserva(); pintaMulti(); return; }
+    if (resPend && n <= resPend.n) { pintaMulti(); return; }   // ya hay folios apartados de sobra
+    sel.disabled = true; btn.disabled = true; $('#cant-info').textContent = 'Apartando folios…';
+    try {
+      soltarReserva();
+      resPend = await api('/tarjetas/reservar', { method: 'POST', body: { color: color, n: n } });
+      await cargarCat();
+      pintaMulti();
+    } catch (er) { sel.value = '1'; pintaMulti(); $('#msg').innerHTML = '<div class="err">No se pudieron apartar los folios: ' + esc(er.message) + '</div>'; }
+    sel.disabled = false; btn.disabled = false;
+  };
   $('#form').onsubmit = async (e) => {
     e.preventDefault(); const b = $('#guardar'); b.disabled = true; $('#msg').innerHTML = '';
     try {
       const n = +$('#cantidad').value;
       if (n > 1) {
-        const lic = Array.prototype.map.call(document.querySelectorAll('.m-lic'), (x) => x.value), eq = Array.prototype.map.call(document.querySelectorAll('.m-eq'), (x) => x.value);
-        const items = lic.map((l, i) => ({ licencia_no: l, equipo: eq[i] }));
-        const r = await api('/tarjetas/lote', { method: 'POST', body: Object.assign({}, leerForm(CAMPOS), { color: color, items: items }) });
+        const g = (c) => Array.prototype.map.call(document.querySelectorAll(c), (x) => x.value);
+        const lic = g('.m-lic'), rm = g('.m-rim'), eq = g('.m-eq');
+        const items = lic.map((l, i) => ({ licencia_no: l, rim: rm[i], equipo: eq[i] }));
+        const r = await api('/tarjetas/lote', { method: 'POST', body: Object.assign({}, leerForm(CAMPOS), { color: color, items: items, reserva: resPend ? resPend.reserva : '' }) });
+        resPend = null;
         localStorage.setItem('depto', r.tarjetas[0].departamento_id);
         await cargarCat(); toast(r.tarjetas.length + ' tarjetas generadas'); vistaLote(r.tarjetas, color); return;
       }
@@ -819,7 +906,7 @@ async function vistaDetalle(id) {
     <div class="panel ${t.color}">
       <div class="tipo">${t.color === 'roja' ? 'TRABAJO EN MUERTO · TARJETA ROJA' : 'TRABAJO EN VIVO · TARJETA AMARILLA'}</div>
       <h3>No ${folio(t.folio)} <span class="badge ${t.estado}" style="vertical-align:middle">${t.estado}</span></h3>
-      ${kv('Licencia No.', t.licencia_no)}${kv('Departamento', t.departamento)}${kv('Subestación', t.subestacion)}${kv('Equipo', t.equipo)}
+      ${kv('Licencia No.', t.licencia_no)}${kv('RIM', t.rim)}${kv('Departamento', t.departamento)}${kv('Subestación', t.subestacion)}${kv('Equipo', t.equipo)}
     </div>
     <div class="sec2"><h4>SE CONCEDE</h4>${kv('Concedió', t.concede_concedio)}${kv('Ejecutó', t.concede_ejecuto)}${kv('Fecha y hora', fmtFecha(t.concede_fecha) + ' ' + t.concede_hora)}</div>
     <div class="sec2"><h4>SE REGRESA</h4>${t.regresa_hora ? kv('Concedió', t.regresa_concedio) + kv('Ejecutó', t.regresa_ejecuto) + kv('Fecha y hora', fmtFecha(t.regresa_fecha) + ' ' + t.regresa_hora) : '<div class="hint">Aún sin cerrar.</div>'}</div>
