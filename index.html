@@ -60,8 +60,8 @@ setTimeout(function(){var a=document.getElementById('app');if(a&&!a.innerHTML.re
 <nav class="tabs"><a href="#/" data-tab="inicio">Inicio</a><a href="#/tarjetas" data-tab="tarjetas">Tarjetas</a><a href="#/control" data-tab="control">Control</a></nav>
 <div id="toast" class="toast" hidden></div>
 <script>
-const VERSION = '3.3.0';
-const ID_BUILD = 'TA-ZTMO-3.3.0-20261209-ANM';
+const VERSION = '3.3.1';
+const ID_BUILD = 'TA-ZTMO-3.3.1-20261209-ANM';
 const AUTOR = 'Alejandro Israel Navarro Montes';
 const ZONA = 'Zona de Transmisión Monterrey Oriente';
 const TZ = 'America/Monterrey';
@@ -196,6 +196,7 @@ function pdfBytes_(t) {
   txt('No ' + folioStr_(t.folio), M, y, 18, true, 'right', w);
   y += 28; line(M, y, W - M, y, 1.4); y += 8;
   y = campo('Licencia No.', t.licencia_no, M, y, w, 26, 12);
+  y = campo('RIM', t.rim || '', M, y, w, 24, 10.5);
   y = campo('Departamento', t.departamento, M, y, w, 24, 10.5);
   y = campo('Subestación', t.subestacion, M, y, w, 26, 10.5);
   y = campo('Equipo', t.equipo, M, y, w, 36, 10.5);

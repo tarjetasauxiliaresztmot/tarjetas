@@ -7,7 +7,7 @@
 const FB_P = 'tarjetas-auxiliares-ztmo';
 const FB_K = 'AIzaSyCLqDFBb80lSX45K_mu0vA7Um37p40Wnmk';
 const DB = 'https://firestore.googleapis.com/v1/projects/' + FB_P + '/databases/(default)/documents';
-const VERSION = '3.1.0';
+const VERSION = '3.3.1';
 const ZONA = 'Zona de Transmisión Monterrey Oriente';
 const TZ = 'America/Monterrey';
 const DEPARTAMENTOS = [
@@ -181,6 +181,7 @@ function pdfBytes_(t) {
   txt('No ' + folioStr_(t.folio), M, y, 18, true, 'right', w);
   y += 28; line(M, y, W - M, y, 1.4); y += 8;
   y = campo('Licencia No.', t.licencia_no, M, y, w, 26, 12);
+  y = campo('RIM', t.rim || '', M, y, w, 24, 10.5);
   y = campo('Departamento', t.departamento, M, y, w, 24, 10.5);
   y = campo('Subestación', t.subestacion, M, y, w, 26, 10.5);
   y = campo('Equipo', t.equipo, M, y, w, 36, 10.5);
